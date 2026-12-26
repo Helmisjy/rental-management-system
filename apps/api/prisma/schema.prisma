@@ -1,0 +1,1106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  ON_RENTAL
+  UNDER_REPAIR
+}
+
+enum ProjectHistoryStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum RepairWorkOrderStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PartyType {
+  CUSTOMER
+  VENDOR
+  BOTH
+}
+
+enum BillingUom {
+  HOURS
+  MONTHLY
+  LUMPSUM
+}
+
+enum UomBillingBasis {
+  HOURLY_TIMESHEET
+  MONTHLY_MIN_HOURS
+  FIXED_MONTHLY
+  LUMPSUM
+}
+
+enum ChargeRule {
+  ACTUAL_HOURS
+  MIN_CHARGE_GUARANTEE
+  FIXED
+}
+
+enum ProductRole {
+  EQUIPMENT_RENTAL
+  EQUIPMENT_OT
+  OPERATOR_RATE
+  OPERATOR_OT
+  MOB_DEMOB
+  ADDITIONAL_CHARGE
+}
+
+enum DeliveryOrderStatus {
+  DRAFT
+  DELIVERED
+  RETURNED
+  CANCELLED
+}
+
+enum ReturnCondition {
+  GOOD
+  NEEDS_REPAIR
+}
+
+enum MobDemobBillingStatus {
+  NONE
+  MOB_RECOGNIZED
+  FULLY_RECOGNIZED
+}
+
+enum TimesheetStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  BILLED
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum NormalBalance {
+  DEBIT
+  CREDIT
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum JournalStatus {
+  POSTED
+  REVERSED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  APPROVED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum InvoiceLineSource {
+  TIMESHEET
+  MOB_DEMOB_DO
+  FIXED_CONTRACT
+  ADDITIONAL_CHARGE
+}
+
+enum RevenueRecognitionStatus {
+  SCHEDULED
+  RECOGNIZED
+}
+
+enum RentalScheme {
+  WET
+  DRY
+}
+
+enum QuotationStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CONVERTED_TO_SO
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CreditTier {
+  TIER_A_EXCELLENT
+  TIER_B_GOOD
+  TIER_C_WATCHLIST
+  CREDIT_HOLD
+}
+
+enum ChargeType {
+  MANPOWER
+  MESS_OPERATOR
+  STEEL_PLATE
+  MOB_DEMOB
+  OTHER
+}
+
+enum AllocationType {
+  SOFT_BOOKING
+  HARD_BOOKING
+  MAINTENANCE_BLOCK
+}
+
+enum AllocationStatus {
+  ACTIVE
+  RELEASED
+  EXPIRED
+  CONVERTED
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  INACTIVE
+}
+
+enum ApprovalModule {
+  QUOTATION
+  SALES_ORDER
+  DELIVERY_ORDER
+  TIMESHEET
+  INVOICE
+}
+
+enum ApprovalApproverType {
+  ROLE
+  USER
+}
+
+enum ApprovalRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum ApprovalStepStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SKIPPED
+}
+
+model MstEquipmentCategory {
+  id        String    @id @default(uuid())
+  name      String    @unique @db.VarChar(64)
+  photoUrl  String    @map("photo_url") @db.Text
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  equipments      MstEquipment[]
+  referenceRates  MstReferenceRate[]
+  quotationItems  ComQuotationItem[]
+  salesOrderItems ComSalesOrderItem[]
+
+  @@index([deletedAt], map: "idx_eqp_category_deleted_at")
+  @@map("mst_equipment_category")
+}
+
+model MstEquipment {
+  id              String          @id @default(uuid())
+  code            String          @unique @db.VarChar(32)
+  model           String          @db.VarChar(120)
+  capacity        String          @default("") @db.VarChar(32)
+  categoryId      String?         @map("category_id")
+  category        String          @db.VarChar(64)
+  serialNo        String          @map("serial_no") @db.VarChar(64)
+  location        String          @db.VarChar(160)
+  status          EquipmentStatus @default(AVAILABLE)
+  hourMeter       Int             @default(0) @map("hour_meter")
+  acquisitionCost Decimal         @map("acquisition_cost") @db.Decimal(16, 2)
+  lifetimeRevenue Decimal         @default(0) @map("lifetime_revenue") @db.Decimal(16, 2)
+  repairSpend     Decimal         @default(0) @map("repair_spend") @db.Decimal(16, 2)
+  repairBudget    Decimal         @default(0) @map("repair_budget") @db.Decimal(16, 2)
+  siaNumber       String          @map("sia_number") @db.VarChar(64)
+  siaIssuer       String          @map("sia_issuer") @db.VarChar(120)
+  siaExpiry       DateTime        @map("sia_expiry") @db.Date
+  lockedBy        String          @default("Unlocked (Ready for Allocation)") @map("locked_by") @db.VarChar(160)
+  version         Int             @default(1)
+  deletedAt       DateTime?       @map("deleted_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  categoryRef     MstEquipmentCategory?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  projects        EqpProjectHistory[]
+  repairs         EqpRepairHistory[]
+  quotationItems  ComQuotationItem[]
+  salesOrderItems ComSalesOrderItem[]
+  allocations     OpsEquipmentAllocation[]
+  deliveryOrders  OpsDeliveryOrder[]
+  timesheets      OpsTimesheetHeader[]
+  invoiceLines    BilInvoiceLine[]
+  journalLines    AccJournalLine[]
+  documents       MstEquipmentDocument[]
+
+  @@index([status, deletedAt])
+  @@index([category, deletedAt])
+  @@index([categoryId, deletedAt])
+  @@map("mst_equipment")
+}
+
+model MstEquipmentDocument {
+  id          String    @id @default(uuid())
+  equipmentId String    @map("equipment_id")
+  docType     String    @default("SIA") @map("doc_type") @db.VarChar(32)
+  title       String    @db.VarChar(160)
+  docNumber   String    @default("") @map("doc_number") @db.VarChar(64)
+  issuer      String    @default("") @map("issuer") @db.VarChar(120)
+  expiryDate  DateTime? @map("expiry_date") @db.Date
+  fileName    String    @map("file_name") @db.VarChar(255)
+  mimeType    String    @default("application/pdf") @map("mime_type") @db.VarChar(64)
+  fileSize    Int       @map("file_size")
+  fileData    Bytes     @map("file_data")
+  uploadedBy  String    @default("System") @map("uploaded_by") @db.VarChar(120)
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  equipment MstEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@index([equipmentId, deletedAt], map: "idx_eqp_doc_equipment_del")
+  @@map("mst_equipment_document")
+}
+
+model MstParty {
+  id                    String     @id @default(uuid())
+  code                  String     @unique @db.VarChar(32)
+  name                  String     @db.VarChar(160)
+  partyType             PartyType  @default(CUSTOMER) @map("party_type")
+  npwp                  String     @default("") @db.VarChar(32)
+  picName               String     @default("") @map("pic_name") @db.VarChar(120)
+  email                 String     @default("") @db.VarChar(120)
+  phone                 String     @default("") @db.VarChar(40)
+  address               String     @default("") @db.Text
+  paymentTermsDays      Int        @default(30) @map("payment_terms_days")
+  creditLimit           Decimal    @default(0) @map("credit_limit") @db.Decimal(16, 2)
+  creditTier            CreditTier @default(TIER_B_GOOD) @map("credit_tier")
+  paymentScore          Int        @default(85) @map("payment_score")
+  avgPaymentDelayDays   Int        @default(0) @map("avg_payment_delay_days")
+  creditHold            Boolean    @default(false) @map("credit_hold")
+  vendorSpecializations String[]   @default([]) @map("vendor_specializations")
+  deletedAt             DateTime?  @map("deleted_at")
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  quotations  ComQuotation[]
+  salesOrders ComSalesOrder[]
+  invoices    BilInvoice[]
+
+  @@index([partyType, deletedAt], map: "idx_party_type_deleted_at")
+  @@map("mst_party")
+}
+
+model MstUom {
+  id                String          @id @default(uuid())
+  code              String          @unique @db.VarChar(32)
+  name              String          @db.VarChar(100)
+  billingBasis      UomBillingBasis @default(MONTHLY_MIN_HOURS) @map("billing_basis")
+  hoursMultiplier   Int             @default(200) @map("hours_multiplier")
+  requiresTimesheet Boolean         @default(true) @map("requires_timesheet")
+  defaultChargeRule ChargeRule      @default(ACTUAL_HOURS) @map("default_charge_rule")
+  description       String          @default("") @db.Text
+  isActive          Boolean         @default(true) @map("is_active")
+  deletedAt         DateTime?       @map("deleted_at")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  quotations  ComQuotation[]
+  salesOrders ComSalesOrder[]
+  products    MstProduct[]
+
+  @@index([isActive, deletedAt], map: "idx_uom_active_del")
+  @@map("mst_uom")
+}
+
+model MstProduct {
+  id                String      @id @default(uuid())
+  code              String      @unique @db.VarChar(32)
+  name              String      @db.VarChar(120)
+  productRole       ProductRole @default(EQUIPMENT_RENTAL) @map("product_role")
+  defaultUomId      String?     @map("default_uom_id")
+  incomeAccountCode String      @default("4101") @map("income_account_code") @db.VarChar(32)
+  incomeAccountName String      @default("Pendapatan Sewa Alat Berat") @map("income_account_name") @db.VarChar(120)
+  isPpnApplicable   Boolean     @default(true) @map("is_ppn_applicable")
+  isPph23Object     Boolean     @default(true) @map("is_pph23_object")
+  description       String      @default("") @db.Text
+  isActive          Boolean     @default(true) @map("is_active")
+  deletedAt         DateTime?   @map("deleted_at")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  defaultUom      MstUom?             @relation(fields: [defaultUomId], references: [id], onDelete: SetNull)
+  quotationItems  ComQuotationItem[]
+  salesOrderItems ComSalesOrderItem[]
+
+  @@index([productRole, isActive, deletedAt], map: "idx_product_role_active")
+  @@map("mst_product")
+}
+
+model MstReferenceRate {
+  id                    String     @id @default(uuid())
+  categoryId            String     @map("category_id")
+  uom                   BillingUom @default(MONTHLY)
+  standardHoursPerMonth Int        @default(200) @map("standard_hours_per_month")
+  baseRate              Decimal    @map("base_rate") @db.Decimal(16, 2)
+  overtimeRate          Decimal    @default(0) @map("overtime_rate") @db.Decimal(16, 2)
+  standbyRate           Decimal    @default(0) @map("standby_rate") @db.Decimal(16, 2)
+  mobDemobFee           Decimal    @default(0) @map("mob_demob_fee") @db.Decimal(16, 2)
+  notes                 String     @default("") @db.Text
+  deletedAt             DateTime?  @map("deleted_at")
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  category MstEquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId, uom, deletedAt], map: "idx_ref_rate_cat_uom_del")
+  @@map("mst_reference_rate")
+}
+
+model ComQuotation {
+  id               String          @id @default(uuid())
+  quotationNo      String          @unique @map("quotation_no") @db.VarChar(40)
+  customerId       String          @map("customer_id")
+  salesPicId       String?         @map("sales_pic_id")
+  picName          String          @default("") @map("pic_name") @db.VarChar(120)
+  projectName      String          @map("project_name") @db.VarChar(180)
+  siteLocation     String          @map("site_location") @db.VarChar(180)
+  salesOrderRef    String          @default("") @map("sales_order_ref") @db.VarChar(64)
+  pricelistLabel   String          @default("Public Pricelist (IDR)") @map("pricelist_label") @db.VarChar(80)
+  quotationDate    DateTime        @default(now()) @map("quotation_date") @db.Date
+  validUntil       DateTime        @map("valid_until") @db.Date
+  paymentTerm      String          @default("30 Days from BAP invoice issuing date") @map("payment_term") @db.VarChar(120)
+  workingType      String          @default("Lifting & Heavy Equipment Service") @map("working_type") @db.VarChar(80)
+  budgetHours      Int             @default(0) @map("budget_hours")
+  budgetAmount     Decimal         @default(0) @map("budget_amount") @db.Decimal(16, 2)
+  rentalScheme     RentalScheme    @default(WET) @map("rental_scheme")
+  status           QuotationStatus @default(DRAFT)
+  subtotal         Decimal         @default(0) @db.Decimal(16, 2)
+  discountAmount   Decimal         @default(0) @map("discount_amount") @db.Decimal(16, 2)
+  dppAmount        Decimal         @default(0) @map("dpp_amount") @db.Decimal(16, 2)
+  ppnRate          Decimal         @default(11) @map("ppn_rate") @db.Decimal(5, 2)
+  ppnAmount        Decimal         @default(0) @map("ppn_amount") @db.Decimal(16, 2)
+  grandTotal       Decimal         @default(0) @map("grand_total") @db.Decimal(16, 2)
+  notes              String          @default("") @db.Text
+  equipmentPeriods   Json            @default("[]") @map("equipment_periods")
+  responsibilities   Json            @default("[]") @map("responsibilities")
+  uomId              String?         @map("uom_id")
+  rateMultiplier     Int             @default(200) @map("rate_multiplier")
+  chargeRule         ChargeRule      @default(ACTUAL_HOURS) @map("charge_rule")
+  workHoursMorning   Decimal         @default(4) @map("work_hours_morning") @db.Decimal(5, 2)
+  workHoursAfternoon Decimal         @default(4) @map("work_hours_afternoon") @db.Decimal(5, 2)
+  workHoursEvening   Decimal         @default(0) @map("work_hours_evening") @db.Decimal(5, 2)
+  minWorkingHours    Decimal         @default(8) @map("min_working_hours") @db.Decimal(5, 2)
+  startWorkingTime   String          @default("08:00") @map("start_working_time") @db.VarChar(16)
+  endWorkingTime     String          @default("16:00") @map("end_working_time") @db.VarChar(16)
+  equipmentRate      Decimal         @default(0) @map("equipment_rate") @db.Decimal(16, 2)
+  equipmentOtRate    Decimal         @default(0) @map("equipment_ot_rate") @db.Decimal(16, 2)
+  operatorRate       Decimal         @default(0) @map("operator_rate") @db.Decimal(16, 2)
+  operatorOtRate     Decimal         @default(0) @map("operator_ot_rate") @db.Decimal(16, 2)
+  createdBy          String          @default("Alex Morgan") @map("created_by") @db.VarChar(80)
+  approvedBy         String?         @map("approved_by") @db.VarChar(80)
+  approvedAt         DateTime?       @map("approved_at")
+  deletedAt          DateTime?       @map("deleted_at")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  customer    MstParty                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesPic    SysUser?                 @relation("QuotationSalesPic", fields: [salesPicId], references: [id], onDelete: SetNull)
+  uomRef      MstUom?                  @relation(fields: [uomId], references: [id], onDelete: SetNull)
+  items       ComQuotationItem[]
+  charges     ComQuotationCharge[]
+  allocations OpsEquipmentAllocation[]
+  salesOrder  ComSalesOrder?
+
+  @@index([status, deletedAt], map: "idx_quotation_status_del")
+  @@index([customerId], map: "idx_quotation_customer")
+  @@index([salesPicId], map: "idx_quotation_sales_pic")
+  @@map("com_quotation")
+}
+
+model ComQuotationItem {
+  id                String     @id @default(uuid())
+  quotationId       String     @map("quotation_id")
+  sequenceNo        Int        @default(1) @map("sequence_no")
+  productId         String?    @map("product_id")
+  productLabel      String     @default("") @map("product_label") @db.VarChar(120)
+  categoryId        String     @map("category_id")
+  equipmentId       String?    @map("equipment_id")
+  uom               BillingUom @default(MONTHLY)
+  requiresTimesheet Boolean    @default(true) @map("requires_timesheet")
+  quantity          Int        @default(1)
+  duration          Int        @default(1)
+  refHoursPerMonth  Int        @default(200) @map("ref_hours_per_month")
+  unitRate          Decimal    @map("unit_rate") @db.Decimal(16, 2)
+  overtimeRate      Decimal    @default(0) @map("overtime_rate") @db.Decimal(16, 2)
+  mobDemobFee       Decimal    @default(0) @map("mob_demob_fee") @db.Decimal(16, 2)
+  lineSubtotal      Decimal    @map("line_subtotal") @db.Decimal(16, 2)
+  createdAt         DateTime   @default(now()) @map("created_at")
+
+  quotation ComQuotation         @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   MstProduct?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category  MstEquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  equipment MstEquipment?        @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([quotationId], map: "idx_quotation_item_header")
+  @@map("com_quotation_item")
+}
+
+model ComQuotationCharge {
+  id           String     @id @default(uuid())
+  quotationId  String     @map("quotation_id")
+  chargeType   ChargeType @default(OTHER) @map("charge_type")
+  description  String     @db.VarChar(180)
+  quantity     Int        @default(1)
+  unitLabel    String     @default("Unit") @map("unit_label") @db.VarChar(32)
+  unitRate     Decimal    @map("unit_rate") @db.Decimal(16, 2)
+  lineSubtotal Decimal    @map("line_subtotal") @db.Decimal(16, 2)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  quotation ComQuotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+
+  @@index([quotationId], map: "idx_quotation_charge_header")
+  @@map("com_quotation_charge")
+}
+
+model EqpProjectHistory {
+  id            String               @id @default(uuid())
+  equipmentId   String               @map("equipment_id")
+  contractCode  String               @map("contract_code") @db.VarChar(40)
+  customerName  String               @map("customer_name") @db.VarChar(120)
+  siteName      String               @map("site_name") @db.VarChar(160)
+  periodLabel   String               @map("period_label") @db.VarChar(80)
+  contractValue Decimal              @map("contract_value") @db.Decimal(16, 2)
+  status        ProjectHistoryStatus @default(COMPLETED)
+  createdAt     DateTime             @default(now()) @map("created_at")
+
+  equipment MstEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@index([equipmentId])
+  @@map("eqp_project_history")
+}
+
+model EqpRepairHistory {
+  id               String                @id @default(uuid())
+  equipmentId      String                @map("equipment_id")
+  workOrderCode    String                @map("work_order_code") @db.VarChar(40)
+  repairDate       DateTime              @map("repair_date") @db.Date
+  issueDescription String                @map("issue_description") @db.VarChar(255)
+  cost             Decimal               @db.Decimal(16, 2)
+  status           RepairWorkOrderStatus @default(COMPLETED)
+  createdAt        DateTime              @default(now()) @map("created_at")
+
+  equipment MstEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@index([equipmentId])
+  @@map("eqp_repair_history")
+}
+
+model ComSalesOrder {
+  id               String           @id @default(uuid())
+  soNo             String           @unique @map("so_no") @db.VarChar(40)
+  quotationId      String?          @unique @map("quotation_id")
+  customerId       String           @map("customer_id")
+  salesPicId       String?          @map("sales_pic_id")
+  picName          String           @default("") @map("pic_name") @db.VarChar(120)
+  customerPoNo     String           @default("") @map("customer_po_no") @db.VarChar(80)
+  projectName      String           @map("project_name") @db.VarChar(180)
+  siteLocation     String           @map("site_location") @db.VarChar(180)
+  pricelistLabel   String           @default("Public Pricelist (IDR)") @map("pricelist_label") @db.VarChar(80)
+  orderDate        DateTime         @default(now()) @map("order_date") @db.Date
+  validUntil       DateTime         @map("valid_until") @db.Date
+  paymentTerm      String           @default("30 Days from BAP invoice issuing date") @map("payment_term") @db.VarChar(120)
+  workingType      String           @default("Lifting & Heavy Equipment Service") @map("working_type") @db.VarChar(80)
+  budgetHours      Int              @default(0) @map("budget_hours")
+  budgetAmount     Decimal          @default(0) @map("budget_amount") @db.Decimal(16, 2)
+  rentalScheme     RentalScheme     @default(WET) @map("rental_scheme")
+  status           SalesOrderStatus @default(DRAFT)
+  subtotal         Decimal          @default(0) @db.Decimal(16, 2)
+  discountAmount   Decimal          @default(0) @map("discount_amount") @db.Decimal(16, 2)
+  dppAmount        Decimal          @default(0) @map("dpp_amount") @db.Decimal(16, 2)
+  ppnRate          Decimal          @default(11) @map("ppn_rate") @db.Decimal(5, 2)
+  ppnAmount        Decimal          @default(0) @map("ppn_amount") @db.Decimal(16, 2)
+  grandTotal       Decimal          @default(0) @map("grand_total") @db.Decimal(16, 2)
+  notes              String           @default("") @db.Text
+  equipmentPeriods   Json             @default("[]") @map("equipment_periods")
+  responsibilities   Json             @default("[]") @map("responsibilities")
+  uomId              String?          @map("uom_id")
+  rateMultiplier     Int              @default(200) @map("rate_multiplier")
+  chargeRule         ChargeRule       @default(ACTUAL_HOURS) @map("charge_rule")
+  workHoursMorning   Decimal          @default(4) @map("work_hours_morning") @db.Decimal(5, 2)
+  workHoursAfternoon Decimal          @default(4) @map("work_hours_afternoon") @db.Decimal(5, 2)
+  workHoursEvening   Decimal          @default(0) @map("work_hours_evening") @db.Decimal(5, 2)
+  minWorkingHours    Decimal          @default(8) @map("min_working_hours") @db.Decimal(5, 2)
+  startWorkingTime   String           @default("08:00") @map("start_working_time") @db.VarChar(16)
+  endWorkingTime     String           @default("16:00") @map("end_working_time") @db.VarChar(16)
+  equipmentRate      Decimal          @default(0) @map("equipment_rate") @db.Decimal(16, 2)
+  equipmentOtRate    Decimal          @default(0) @map("equipment_ot_rate") @db.Decimal(16, 2)
+  operatorRate       Decimal          @default(0) @map("operator_rate") @db.Decimal(16, 2)
+  operatorOtRate     Decimal          @default(0) @map("operator_ot_rate") @db.Decimal(16, 2)
+  createdBy          String           @default("Alex Morgan") @map("created_by") @db.VarChar(80)
+  confirmedBy        String?          @map("confirmed_by") @db.VarChar(80)
+  confirmedAt        DateTime?        @map("confirmed_at")
+  deletedAt          DateTime?        @map("deleted_at")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  quotation   ComQuotation?            @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  customer    MstParty                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesPic    SysUser?                 @relation("SalesOrderSalesPic", fields: [salesPicId], references: [id], onDelete: SetNull)
+  uomRef      MstUom?                  @relation(fields: [uomId], references: [id], onDelete: SetNull)
+  items          ComSalesOrderItem[]
+  charges        ComSalesOrderCharge[]
+  allocations    OpsEquipmentAllocation[]
+  deliveryOrders OpsDeliveryOrder[]
+  timesheets     OpsTimesheetHeader[]
+  invoices       BilInvoice[]
+
+  @@index([status, deletedAt], map: "idx_so_status_del")
+  @@index([customerId], map: "idx_so_customer")
+  @@index([salesPicId], map: "idx_so_sales_pic")
+  @@map("com_sales_order")
+}
+
+model ComSalesOrderItem {
+  id                String     @id @default(uuid())
+  salesOrderId      String     @map("sales_order_id")
+  sequenceNo        Int        @default(1) @map("sequence_no")
+  productId         String?    @map("product_id")
+  productLabel      String     @default("") @map("product_label") @db.VarChar(120)
+  categoryId        String     @map("category_id")
+  equipmentId       String?    @map("equipment_id")
+  uom               BillingUom @default(MONTHLY)
+  requiresTimesheet Boolean    @default(true) @map("requires_timesheet")
+  quantity          Int        @default(1)
+  duration          Int        @default(1)
+  refHoursPerMonth  Int        @default(200) @map("ref_hours_per_month")
+  unitRate          Decimal    @map("unit_rate") @db.Decimal(16, 2)
+  overtimeRate      Decimal    @default(0) @map("overtime_rate") @db.Decimal(16, 2)
+  mobDemobFee       Decimal    @default(0) @map("mob_demob_fee") @db.Decimal(16, 2)
+  lineSubtotal      Decimal    @map("line_subtotal") @db.Decimal(16, 2)
+  createdAt         DateTime   @default(now()) @map("created_at")
+
+  salesOrder ComSalesOrder        @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  product    MstProduct?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category   MstEquipmentCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  equipment  MstEquipment?        @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([salesOrderId], map: "idx_so_item_header")
+  @@map("com_sales_order_item")
+}
+
+model ComSalesOrderCharge {
+  id           String     @id @default(uuid())
+  salesOrderId String     @map("sales_order_id")
+  chargeType   ChargeType @default(OTHER) @map("charge_type")
+  description  String     @db.VarChar(180)
+  quantity     Int        @default(1)
+  unitLabel    String     @default("Unit") @map("unit_label") @db.VarChar(32)
+  unitRate     Decimal    @map("unit_rate") @db.Decimal(16, 2)
+  lineSubtotal Decimal    @map("line_subtotal") @db.Decimal(16, 2)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  salesOrder ComSalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+
+  @@index([salesOrderId], map: "idx_so_charge_header")
+  @@map("com_sales_order_charge")
+}
+
+model OpsEquipmentAllocation {
+  id             String           @id @default(uuid())
+  equipmentId    String           @map("equipment_id")
+  quotationId    String?          @map("quotation_id")
+  salesOrderId   String?          @map("sales_order_id")
+  referenceNo    String           @map("reference_no") @db.VarChar(64)
+  customerName   String           @map("customer_name") @db.VarChar(160)
+  projectName    String           @map("project_name") @db.VarChar(180)
+  siteLocation   String           @default("") @map("site_location") @db.VarChar(180)
+  marketingPic   String           @default("Alex Morgan") @map("marketing_pic") @db.VarChar(80)
+  allocationType AllocationType   @default(SOFT_BOOKING) @map("allocation_type")
+  status         AllocationStatus @default(ACTIVE)
+  reservedFrom   DateTime         @map("reserved_from") @db.Date
+  reservedTo     DateTime         @map("reserved_to") @db.Date
+  expiresAt      DateTime?        @map("expires_at")
+  releaseReason  String?          @map("release_reason") @db.VarChar(255)
+  releasedBy     String?          @map("released_by") @db.VarChar(80)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  equipment  MstEquipment   @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  quotation  ComQuotation?  @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  salesOrder ComSalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, status, reservedFrom, reservedTo], map: "idx_alloc_eqp_range")
+  @@index([allocationType, status], map: "idx_alloc_type_status")
+  @@map("ops_equipment_allocation")
+}
+
+model OpsDeliveryOrder {
+  id                     String                @id @default(uuid())
+  doNo                   String                @unique @map("do_no") @db.VarChar(40)
+  salesOrderId           String                @map("sales_order_id")
+  equipmentId            String                @map("equipment_id")
+  sequenceNo             Int                   @default(1) @map("sequence_no")
+  orderedEquipment       String                @default("") @map("ordered_equipment") @db.VarChar(160)
+  sourceLocation         String                @default("Jakarta Main Yard") @map("source_location") @db.VarChar(180)
+  siteLocation           String                @default("") @map("site_location") @db.VarChar(180)
+  status                 DeliveryOrderStatus   @default(DRAFT)
+  deliveryDate           DateTime?             @map("delivery_date") @db.Date
+  startDate              DateTime?             @map("start_date") @db.Date
+  endDate                DateTime?             @map("end_date") @db.Date
+  riggerCount            Int                   @default(0) @map("rigger_count")
+  helperCount            Int                   @default(0) @map("helper_count")
+  steelPlateCount        Int                   @default(0) @map("steel_plate_count")
+  hmStart                Int                   @default(0) @map("hm_start")
+  bastOutNo              String                @default("") @map("bast_out_no") @db.VarChar(64)
+  driverName             String                @default("") @map("driver_name") @db.VarChar(100)
+  operatorName           String                @default("") @map("operator_name") @db.VarChar(100)
+  returnDate             DateTime?             @map("return_date") @db.Date
+  hmEnd                  Int?                  @map("hm_end")
+  bastInNo               String                @default("") @map("bast_in_no") @db.VarChar(64)
+  returnCondition        ReturnCondition?      @map("return_condition")
+  returnNotes            String                @default("") @db.Text
+  mobDemobContractAmount Decimal               @default(0) @map("mob_demob_contract_amount") @db.Decimal(16, 2)
+  chargeMobOnDelivery    Boolean               @default(true) @map("charge_mob_on_delivery")
+  mobSplitPct            Decimal               @default(50) @map("mob_split_pct") @db.Decimal(5, 2)
+  chargeDemobOnReturn    Boolean               @default(true) @map("charge_demob_on_return")
+  demobSplitPct          Decimal               @default(50) @map("demob_split_pct") @db.Decimal(5, 2)
+  recognizedMobAmount    Decimal               @default(0) @map("recognized_mob_amount") @db.Decimal(16, 2)
+  recognizedDemobAmount  Decimal               @default(0) @map("recognized_demob_amount") @db.Decimal(16, 2)
+  mobDemobBillingStatus  MobDemobBillingStatus @default(NONE) @map("mob_demob_billing_status")
+  incomeAccountCode      String                @default("4102") @map("income_account_code") @db.VarChar(32)
+  createdBy              String                @default("Fleet Operations") @map("created_by") @db.VarChar(80)
+  deletedAt              DateTime?             @map("deleted_at")
+  createdAt              DateTime              @default(now()) @map("created_at")
+  updatedAt              DateTime              @updatedAt @map("updated_at")
+
+  salesOrder ComSalesOrder        @relation(fields: [salesOrderId], references: [id], onDelete: Restrict)
+  equipment  MstEquipment         @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  timesheets OpsTimesheetHeader[]
+
+  @@index([salesOrderId, deletedAt], map: "idx_do_so_del")
+  @@index([equipmentId, status], map: "idx_do_eqp_status")
+  @@map("ops_delivery_order")
+}
+
+model OpsTimesheetHeader {
+  id                     String          @id @default(uuid())
+  tsNo                   String          @unique @map("ts_no") @db.VarChar(40)
+  deliveryOrderId        String          @map("delivery_order_id")
+  salesOrderId           String          @map("sales_order_id")
+  equipmentId            String          @map("equipment_id")
+  sequenceNo             Int             @default(1) @map("sequence_no")
+  startDate              DateTime        @map("start_date") @db.Date
+  endDate                DateTime        @map("end_date") @db.Date
+  operatorName           String          @default("") @map("operator_name") @db.VarChar(100)
+  employeeTitle          String          @default("Operator Alat Berat") @map("employee_title") @db.VarChar(80)
+  timesheetRef           String          @default("") @map("timesheet_ref") @db.VarChar(80)
+  mobDemobChecked        Boolean         @default(false) @map("mob_demob_checked")
+  collectedDailyCount    Int             @default(0) @map("collected_daily_count")
+  inputtedDailyCount     Int             @default(0) @map("inputted_daily_count")
+  poSubmitted            Boolean         @default(false) @map("po_submitted")
+  status                 TimesheetStatus @default(DRAFT)
+  chargeRule             ChargeRule      @default(ACTUAL_HOURS) @map("charge_rule")
+  rateMultiplier         Int             @default(200) @map("rate_multiplier")
+  workHoursMorning       Decimal         @default(4) @map("work_hours_morning") @db.Decimal(5, 2)
+  workHoursAfternoon     Decimal         @default(4) @map("work_hours_afternoon") @db.Decimal(5, 2)
+  workHoursEvening       Decimal         @default(0) @map("work_hours_evening") @db.Decimal(5, 2)
+  minWorkingHours        Decimal         @default(8) @map("min_working_hours") @db.Decimal(5, 2)
+  equipmentRate          Decimal         @default(0) @map("equipment_rate") @db.Decimal(16, 2)
+  equipmentOtRate        Decimal         @default(0) @map("equipment_ot_rate") @db.Decimal(16, 2)
+  operatorRate           Decimal         @default(0) @map("operator_rate") @db.Decimal(16, 2)
+  operatorOtRate         Decimal         @default(0) @map("operator_ot_rate") @db.Decimal(16, 2)
+  totalMorning           Decimal         @default(0) @map("total_morning") @db.Decimal(10, 2)
+  totalAfternoon         Decimal         @default(0) @map("total_afternoon") @db.Decimal(10, 2)
+  totalEvening           Decimal         @default(0) @map("total_evening") @db.Decimal(10, 2)
+  totalNormalHours       Decimal         @default(0) @map("total_normal_hours") @db.Decimal(10, 2)
+  totalOvertimeHours     Decimal         @default(0) @map("total_overtime_hours") @db.Decimal(10, 2)
+  totalHours             Decimal         @default(0) @map("total_hours") @db.Decimal(10, 2)
+  billableNormalHours    Decimal         @default(0) @map("billable_normal_hours") @db.Decimal(10, 2)
+  amountNormal           Decimal         @default(0) @map("amount_normal") @db.Decimal(16, 2)
+  amountOvertime         Decimal         @default(0) @map("amount_overtime") @db.Decimal(16, 2)
+  amountTotal            Decimal         @default(0) @map("amount_total") @db.Decimal(16, 2)
+  equipmentRevenueAmount Decimal         @default(0) @map("equipment_revenue_amount") @db.Decimal(16, 2)
+  operatorRevenueAmount  Decimal         @default(0) @map("operator_revenue_amount") @db.Decimal(16, 2)
+  notes                  String          @default("") @db.Text
+  createdBy              String          @default("Marketing Admin") @map("created_by") @db.VarChar(80)
+  approvedBy             String?         @map("approved_by") @db.VarChar(80)
+  approvedAt             DateTime?       @map("approved_at")
+  deletedAt              DateTime?       @map("deleted_at")
+  createdAt              DateTime        @default(now()) @map("created_at")
+  updatedAt              DateTime        @updatedAt @map("updated_at")
+
+  deliveryOrder OpsDeliveryOrder        @relation(fields: [deliveryOrderId], references: [id], onDelete: Restrict)
+  salesOrder    ComSalesOrder           @relation(fields: [salesOrderId], references: [id], onDelete: Restrict)
+  equipment     MstEquipment            @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  lines         OpsTimesheetDailyLine[]
+
+  @@index([deliveryOrderId, deletedAt], map: "idx_ts_do_del")
+  @@index([salesOrderId, status], map: "idx_ts_so_status")
+  @@map("ops_timesheet_header")
+}
+
+model OpsTimesheetDailyLine {
+  id                 String   @id @default(uuid())
+  timesheetId        String   @map("timesheet_id")
+  workDate           DateTime @map("work_date") @db.Date
+  dayName            String   @map("day_name") @db.VarChar(16)
+  isSunday           Boolean  @default(false) @map("is_sunday")
+  dailySlipRef       String   @default("") @map("daily_slip_ref") @db.VarChar(64)
+  morningHours       Decimal  @default(0) @map("morning_hours") @db.Decimal(6, 2)
+  afternoonHours     Decimal  @default(0) @map("afternoon_hours") @db.Decimal(6, 2)
+  eveningHours       Decimal  @default(0) @map("evening_hours") @db.Decimal(6, 2)
+  overtimeHours      Decimal  @default(0) @map("overtime_hours") @db.Decimal(6, 2)
+  totalNormalHours   Decimal  @default(0) @map("total_normal_hours") @db.Decimal(6, 2)
+  totalOvertimeHours Decimal  @default(0) @map("total_overtime_hours") @db.Decimal(6, 2)
+  totalHours         Decimal  @default(0) @map("total_hours") @db.Decimal(6, 2)
+  amountNormal       Decimal  @default(0) @map("amount_normal") @db.Decimal(16, 2)
+  amountOvertime     Decimal  @default(0) @map("amount_overtime") @db.Decimal(16, 2)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  timesheet OpsTimesheetHeader @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+
+  @@unique([timesheetId, workDate], map: "uq_ts_line_date")
+  @@index([timesheetId], map: "idx_ts_line_header")
+  @@map("ops_timesheet_daily_line")
+}
+
+model AccCoa {
+  id            String        @id @default(uuid())
+  code          String        @unique @db.VarChar(32)
+  name          String        @db.VarChar(140)
+  accountType   AccountType   @map("account_type")
+  normalBalance NormalBalance @map("normal_balance")
+  isSystem      Boolean       @default(true) @map("is_system")
+  isActive      Boolean       @default(true) @map("is_active")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  journalLines AccJournalLine[]
+
+  @@index([accountType, isActive], map: "idx_coa_type_active")
+  @@map("acc_coa")
+}
+
+model AccPeriod {
+  id        String                 @id @default(uuid())
+  year      Int
+  month     Int
+  label     String                 @db.VarChar(32)
+  status    AccountingPeriodStatus @default(OPEN)
+  closedBy  String?                @map("closed_by") @db.VarChar(80)
+  closedAt  DateTime?              @map("closed_at")
+  createdAt DateTime               @default(now()) @map("created_at")
+  updatedAt DateTime               @updatedAt @map("updated_at")
+
+  journals AccJournalEntry[]
+
+  @@unique([year, month], map: "uq_acc_period_ym")
+  @@map("acc_period")
+}
+
+model AccJournalEntry {
+  id           String        @id @default(uuid())
+  journalNo    String        @unique @map("journal_no") @db.VarChar(40)
+  entryDate    DateTime      @map("entry_date") @db.Date
+  periodId     String        @map("period_id")
+  sourceModule String        @map("source_module") @db.VarChar(40)
+  sourceId     String?       @map("source_id") @db.VarChar(64)
+  referenceNo  String        @default("") @map("reference_no") @db.VarChar(64)
+  description  String        @db.Text
+  status       JournalStatus @default(POSTED)
+  totalDebit   Decimal       @default(0) @map("total_debit") @db.Decimal(16, 2)
+  totalCredit  Decimal       @default(0) @map("total_credit") @db.Decimal(16, 2)
+  createdBy    String        @default("Auto-Journal Engine") @map("created_by") @db.VarChar(80)
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  period AccPeriod        @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  lines  AccJournalLine[]
+
+  @@index([entryDate, status], map: "idx_journal_date_status")
+  @@index([sourceModule, sourceId], map: "idx_journal_source")
+  @@map("acc_journal_entry")
+}
+
+model AccJournalLine {
+  id          String   @id @default(uuid())
+  journalId   String   @map("journal_id")
+  coaId       String   @map("coa_id")
+  equipmentId String?  @map("equipment_id")
+  description String   @default("") @db.VarChar(220)
+  debit       Decimal  @default(0) @db.Decimal(16, 2)
+  credit      Decimal  @default(0) @db.Decimal(16, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  journal   AccJournalEntry @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  coa       AccCoa          @relation(fields: [coaId], references: [id], onDelete: Restrict)
+  equipment MstEquipment?   @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([journalId], map: "idx_jline_journal")
+  @@index([coaId], map: "idx_jline_coa")
+  @@index([equipmentId], map: "idx_jline_eqp")
+  @@map("acc_journal_line")
+}
+
+model BilInvoice {
+  id             String        @id @default(uuid())
+  invoiceNo      String        @unique @map("invoice_no") @db.VarChar(40)
+  salesOrderId   String        @map("sales_order_id")
+  customerId     String        @map("customer_id")
+  issueDate      DateTime      @map("issue_date") @db.Date
+  dueDate        DateTime      @map("due_date") @db.Date
+  status         InvoiceStatus @default(DRAFT)
+  dppAmount      Decimal       @default(0) @map("dpp_amount") @db.Decimal(16, 2)
+  ppnRate        Decimal       @default(11) @map("ppn_rate") @db.Decimal(5, 2)
+  ppnAmount      Decimal       @default(0) @map("ppn_amount") @db.Decimal(16, 2)
+  grandTotal     Decimal       @default(0) @map("grand_total") @db.Decimal(16, 2)
+  pph23Estimated Decimal       @default(0) @map("pph23_estimated") @db.Decimal(16, 2)
+  paidAmount     Decimal       @default(0) @map("paid_amount") @db.Decimal(16, 2)
+  notes          String        @default("") @db.Text
+  createdBy      String        @default("Finance Billing") @map("created_by") @db.VarChar(80)
+  approvedBy     String?       @map("approved_by") @db.VarChar(80)
+  approvedAt     DateTime?     @map("approved_at")
+  deletedAt      DateTime?     @map("deleted_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  salesOrder       ComSalesOrder                @relation(fields: [salesOrderId], references: [id], onDelete: Restrict)
+  customer         MstParty                     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  lines            BilInvoiceLine[]
+  revenueSchedules BilInvoiceRevenueSchedule[]
+
+  @@index([salesOrderId, status], map: "idx_inv_so_status")
+  @@index([customerId, status], map: "idx_inv_cust_status")
+  @@map("bil_invoice")
+}
+
+model BilInvoiceLine {
+  id                String            @id @default(uuid())
+  invoiceId         String            @map("invoice_id")
+  sourceType        InvoiceLineSource @map("source_type")
+  sourceId          String?           @map("source_id") @db.VarChar(64)
+  equipmentId       String?           @map("equipment_id")
+  description       String            @db.VarChar(220)
+  periodStart       DateTime?         @map("period_start") @db.Date
+  periodEnd         DateTime?         @map("period_end") @db.Date
+  incomeAccountCode String            @default("4101") @map("income_account_code") @db.VarChar(32)
+  isPph23Object     Boolean           @default(true) @map("is_pph23_object")
+  quantity          Decimal           @default(1) @db.Decimal(10, 2)
+  unitLabel         String            @default("Unit") @map("unit_label") @db.VarChar(32)
+  unitRate          Decimal           @default(0) @map("unit_rate") @db.Decimal(16, 2)
+  lineSubtotal      Decimal           @default(0) @map("line_subtotal") @db.Decimal(16, 2)
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  invoice   BilInvoice    @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  equipment MstEquipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId], map: "idx_inv_line_header")
+  @@map("bil_invoice_line")
+}
+
+model BilInvoiceRevenueSchedule {
+  id                String                   @id @default(uuid())
+  invoiceId         String                   @map("invoice_id")
+  equipmentId       String?                  @map("equipment_id")
+  recognitionYear   Int                      @map("recognition_year")
+  recognitionMonth  Int                      @map("recognition_month")
+  recognitionDate   DateTime                 @map("recognition_date") @db.Date
+  periodLabel       String                   @map("period_label") @db.VarChar(32)
+  incomeAccountCode String                   @map("income_account_code") @db.VarChar(32)
+  basisMethod       String                   @map("basis_method") @db.VarChar(40)
+  daysInMonth       Int                      @default(0) @map("days_in_month")
+  totalPeriodDays   Int                      @default(0) @map("total_period_days")
+  amount            Decimal                  @db.Decimal(16, 2)
+  status            RevenueRecognitionStatus @default(SCHEDULED)
+  journalId         String?                  @map("journal_id") @db.VarChar(64)
+  notes             String                   @default("") @db.VarChar(220)
+  createdAt         DateTime                 @default(now()) @map("created_at")
+
+  invoice BilInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId], map: "idx_rev_sched_inv")
+  @@index([recognitionYear, recognitionMonth], map: "idx_rev_sched_ym")
+  @@map("bil_invoice_revenue_schedule")
+}
+
+model SysAuditLog {
+  id         String   @id @default(uuid())
+  entityName String   @map("entity_name") @db.VarChar(64)
+  entityId   String   @map("entity_id") @db.VarChar(64)
+  action     String   @db.VarChar(32)
+  actorId    String   @default("SYSTEM_DEV") @map("actor_id") @db.VarChar(64)
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityName, entityId])
+  @@map("sys_audit_log")
+}
+
+model SysRole {
+  id          String   @id @default(uuid())
+  code        String   @unique @db.VarChar(48)
+  name        String   @db.VarChar(100)
+  description String   @default("") @db.VarChar(255)
+  isSystem    Boolean  @default(false) @map("is_system")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  permissions SysRolePermission[]
+  users       SysUser[]
+  approvalConfigSteps SysApprovalConfigStep[]
+
+  @@index([isActive], map: "idx_sys_role_active")
+  @@map("sys_role")
+}
+
+model SysRolePermission {
+  id        String   @id @default(uuid())
+  roleId    String   @map("role_id")
+  module    String   @db.VarChar(48)
+  action    String   @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  role SysRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, module, action], map: "uq_role_module_action")
+  @@index([roleId], map: "idx_role_perm_role")
+  @@map("sys_role_permission")
+}
+
+model SysUser {
+  id              String     @id @default(uuid())
+  fullName        String     @map("full_name") @db.VarChar(120)
+  email           String     @unique @db.VarChar(160)
+  passwordHash    String?    @map("password_hash") @db.VarChar(255)
+  jobTitle        String     @default("") @map("job_title") @db.VarChar(100)
+  department      String     @default("") @map("department") @db.VarChar(100)
+  roleId          String     @map("role_id")
+  status          UserStatus @default(ACTIVE)
+  inviteTokenHash String?    @map("invite_token_hash") @db.VarChar(128)
+  inviteExpiresAt DateTime?  @map("invite_expires_at")
+  invitedBy       String?    @map("invited_by") @db.VarChar(120)
+  lastLoginAt     DateTime?  @map("last_login_at")
+  deletedAt       DateTime?  @map("deleted_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  role                  SysRole                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  approvalConfigSteps   SysApprovalConfigStep[]
+  quotationsAsSalesPic  ComQuotation[]          @relation("QuotationSalesPic")
+  salesOrdersAsSalesPic ComSalesOrder[]         @relation("SalesOrderSalesPic")
+
+  @@index([roleId, status], map: "idx_sys_user_role_status")
+  @@index([inviteTokenHash], map: "idx_sys_user_invite_token")
+  @@index([deletedAt], map: "idx_sys_user_deleted")
+  @@map("sys_user")
+}
+
+model SysApprovalConfig {
+  id                String         @id @default(uuid())
+  module            ApprovalModule @unique
+  isActive          Boolean        @default(false) @map("is_active")
+  allowSelfApproval Boolean        @default(false) @map("allow_self_approval")
+  updatedBy         String?        @map("updated_by") @db.VarChar(120)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  steps SysApprovalConfigStep[]
+
+  @@map("sys_approval_config")
+}
+
+model SysApprovalConfigStep {
+  id           String               @id @default(uuid())
+  configId     String               @map("config_id")
+  stepOrder    Int                  @map("step_order")
+  label        String               @db.VarChar(120)
+  approverType ApprovalApproverType @default(ROLE) @map("approver_type")
+  roleId       String?              @map("role_id")
+  userId       String?              @map("user_id")
+  createdAt    DateTime             @default(now()) @map("created_at")
+
+  config SysApprovalConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+  role   SysRole?          @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  user   SysUser?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([configId, stepOrder], map: "uq_approval_cfg_step_order")
+  @@index([configId], map: "idx_approval_cfg_step_cfg")
+  @@map("sys_approval_config_step")
+}
+
+model SysApprovalRequest {
+  id               String                @id @default(uuid())
+  module           ApprovalModule
+  documentId       String                @map("document_id") @db.VarChar(64)
+  documentNo       String                @map("document_no") @db.VarChar(64)
+  documentSummary  String                @default("") @map("document_summary") @db.VarChar(255)
+  submittedById    String?               @map("submitted_by_id") @db.VarChar(64)
+  submittedByName  String                @default("") @map("submitted_by_name") @db.VarChar(120)
+  status           ApprovalRequestStatus @default(PENDING)
+  currentStepOrder Int                   @default(1) @map("current_step_order")
+  totalSteps       Int                   @default(1) @map("total_steps")
+  rejectionReason  String                @default("") @map("rejection_reason") @db.Text
+  completedAt      DateTime?             @map("completed_at")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+
+  steps SysApprovalRequestStep[]
+
+  @@index([module, documentId, status], map: "idx_approval_req_mod_doc_status")
+  @@index([status, module], map: "idx_approval_req_status_mod")
+  @@map("sys_approval_request")
+}
+
+model SysApprovalRequestStep {
+  id           String               @id @default(uuid())
+  requestId    String               @map("request_id")
+  stepOrder    Int                  @map("step_order")
+  label        String               @db.VarChar(120)
+  approverType ApprovalApproverType @default(ROLE) @map("approver_type")
+  roleId       String?              @map("role_id") @db.VarChar(64)
+  roleName     String?              @map("role_name") @db.VarChar(100)
+  userId       String?              @map("user_id") @db.VarChar(64)
+  userName     String?              @map("user_name") @db.VarChar(120)
+  status       ApprovalStepStatus   @default(PENDING)
+  actedById    String?              @map("acted_by_id") @db.VarChar(64)
+  actedByName  String?              @map("acted_by_name") @db.VarChar(120)
+  actedAt      DateTime?            @map("acted_at")
+  comment      String               @default("") @db.Text
+  createdAt    DateTime             @default(now()) @map("created_at")
+
+  request SysApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, stepOrder], map: "uq_approval_req_step_order")
+  @@index([requestId], map: "idx_approval_req_step_req")
+  @@index([status, roleId], map: "idx_approval_req_step_role")
+  @@index([status, userId], map: "idx_approval_req_step_user")
+  @@map("sys_approval_request_step")
+}

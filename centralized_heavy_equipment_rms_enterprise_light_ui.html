@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centralized Heavy Equipment RMS — Executive & Equipment Master 360°</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js for Dashboard Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background-color: #F8FAFC; color: #0F172A; }
+
+    /* Custom smooth scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Smooth animations */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.35s ease-out forwards;
+    }
+
+    /* Sidebar collapsed state on desktop */
+    @media (min-width: 1024px) {
+      #sidebar.collapsed { width: 78px; }
+      #sidebar.collapsed .sidebar-label,
+      #sidebar.collapsed .sidebar-group-title,
+      #sidebar.collapsed .sidebar-badge,
+      #sidebar.collapsed .sidebar-brand-text,
+      #sidebar.collapsed .sidebar-profile-text { display: none; }
+      #sidebar.collapsed .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
+      #sidebar.collapsed .sidebar-brand { justify-content: center; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-slate-200 selection:text-slate-900">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
+
+  <div class="flex min-h-screen overflow-x-hidden">
+    <!-- =========================================================
+         ENTERPRISE COLLAPSIBLE SIDEBAR
+    ========================================================== -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0 shrink-0">
+      <!-- Brand Header -->
+      <div class="sidebar-brand h-16 px-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="boxes" class="w-5 h-5"></i>
+          </div>
+          <div class="sidebar-brand-text min-w-0">
+            <p class="text-sm font-extrabold tracking-tight text-slate-900 truncate">ApexFleet RMS</p>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Enterprise v1.0</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebarCollapse()" class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors" title="Collapse sidebar">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menus -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <div>
+          <p class="sidebar-group-title px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Overview</p>
+          <div class="space-y-1">
+            <button data-nav="dashboard" onclick="switchView('dashboard')" class="sidebar-item nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-slate-900 text-white shadow-sm">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Executive Dashboard</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="sidebar-group-title px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Fleet & Operations</p>
+          <div class="space-y-1">
+            <button data-nav="equipment" onclick="switchView('equipment')" class="sidebar-item nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+              <i data-lucide="truck" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label flex-1 text-left truncate">Equipment Master</span>
+              <span id="sidebarFleetCount" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600 border border-slate-200">6</span>
+            </button>
+            <button onclick="switchView('equipment'); setStatusFilter('ON_RENTAL')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+              <i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label flex-1 text-left truncate">Active Allocations</span>
+              <span class="sidebar-badge w-2 h-2 rounded-full bg-emerald-500"></span>
+            </button>
+            <button onclick="switchView('equipment'); setStatusFilter('UNDER_REPAIR')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+              <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label flex-1 text-left truncate">Maintenance WO</span>
+              <span class="sidebar-badge px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200">1</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="sidebar-group-title px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Finance & Governance</p>
+          <div class="space-y-1">
+            <button onclick="switchView('dashboard')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+              <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Billing & Accurate Sync</span>
+            </button>
+            <button onclick="switchView('equipment')" class="sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">SILO & SIO Compliance</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- User Profile Footer -->
+      <div class="p-3 border-t border-slate-200">
+        <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="w-9 h-9 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">AM</div>
+          <div class="sidebar-profile-text min-w-0 flex-1">
+            <p class="text-xs font-bold text-slate-900 truncate">Alex Morgan</p>
+            <p class="text-[11px] text-slate-500 truncate">VP Fleet & Operations</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =========================================================
+         MAIN CONTENT AREA
+    ========================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Executive Dashboard</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block truncate">Real-time fleet utilization, revenue performance, and ROI signals</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Accurate Sync: Healthy
+          </div>
+          <button onclick="openAddModal()" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Equipment</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+
+        <!-- =====================================================
+             VIEW 1: EXECUTIVE DASHBOARD
+        ====================================================== -->
+        <section id="view-dashboard" class="space-y-6 animate-fade-in-up">
+          <!-- Period Filter Row -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Management Overview</h2>
+              <p class="text-xs text-slate-500">Key metrics across revenue, fleet availability, and maintenance budget</p>
+            </div>
+            <div class="inline-flex p-1 rounded-xl bg-white border border-slate-200 shadow-sm self-start sm:self-auto">
+              <button onclick="setDashboardPeriod('Q4')" data-period="Q4" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-slate-900 text-white">Q4 2026</button>
+              <button onclick="setDashboardPeriod('YTD')" data-period="YTD" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900">YTD 2026</button>
+              <button onclick="setDashboardPeriod('ALL')" data-period="ALL" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900">All Time</button>
+            </div>
+          </div>
+
+          <!-- 4 Animated KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rental Revenue</p>
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center"><i data-lucide="dollar-sign" class="w-4 h-4"></i></span>
+              </div>
+              <p id="kpiRevenue" class="text-2xl font-extrabold text-slate-900 mt-3">$0</p>
+              <p id="kpiRevenueSub" class="text-xs font-medium text-emerald-600 mt-1 flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> +14.2% vs last period</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Fleet Utilization</p>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4"></i></span>
+              </div>
+              <p id="kpiUtil" class="text-2xl font-extrabold text-slate-900 mt-3">0%</p>
+              <p class="text-xs text-slate-500 mt-1">Target benchmark: 75%</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Repair & Maintenance</p>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center"><i data-lucide="wrench" class="w-4 h-4"></i></span>
+              </div>
+              <p id="kpiRepair" class="text-2xl font-extrabold text-slate-900 mt-3">$0</p>
+              <p id="kpiRepairSub" class="text-xs text-slate-500 mt-1">Within 92% of allocated budget</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Fleet Profit</p>
+                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+              </div>
+              <p id="kpiProfit" class="text-2xl font-extrabold text-slate-900 mt-3">$0</p>
+              <p class="text-xs font-medium text-emerald-600 mt-1">After acquisition & repair cost</p>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Revenue vs. Repair Cost Trend</h3>
+                  <p class="text-xs text-slate-500">Monthly cash inflow compared to maintenance expenditure</p>
+                </div>
+              </div>
+              <div class="h-64 relative">
+                <canvas id="revenueChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+              <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-900">Live Fleet Status</h3>
+                <p class="text-xs text-slate-500">Single atomic asset lock distribution</p>
+              </div>
+              <div class="h-52 relative flex items-center justify-center">
+                <canvas id="statusChart"></canvas>
+              </div>
+              <div id="statusLegend" class="grid grid-cols-2 gap-2 mt-4 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Executive ROI Action Table -->
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Asset ROI & Management Decision Signals</h3>
+                <p class="text-xs text-slate-500">Click any unit to inspect its full 360° project, transaction, and repair history</p>
+              </div>
+              <button onclick="switchView('equipment')" class="text-xs font-semibold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1">
+                Open Equipment Master <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Equipment</th>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</th>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Lifetime Revenue</th>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Repair Spend</th>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Net ROI</th>
+                    <th class="px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Signal</th>
+                  </tr>
+                </thead>
+                <tbody id="roiSignalBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =====================================================
+             VIEW 2: EQUIPMENT MASTER 360°
+        ====================================================== -->
+        <section id="view-equipment" class="hidden space-y-5 animate-fade-in-up">
+          <!-- Equipment Master Summary Widgets (incl. SIA Compliance) -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Fleet</p>
+                <p id="eqWidgetTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Registered heavy units</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <i data-lucide="boxes" class="w-5 h-5"></i>
+              </span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">On Rental</p>
+                <p id="eqWidgetRented" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Active at project sites</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+              </span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Available</p>
+                <p id="eqWidgetAvailable" class="text-2xl font-extrabold text-sky-700 mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Ready for allocation</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              </span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 cursor-pointer hover:border-amber-300 transition-colors" onclick="setStatusFilter('ALL')" title="SIA Compliance Overview">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">SIA Compliance</p>
+                <p id="eqWidgetSiaValid" class="text-2xl font-extrabold text-slate-900 mt-1">0/0</p>
+                <p id="eqWidgetSiaAlert" class="text-[11px] font-semibold text-amber-600 mt-0.5">0 expiring soon</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              </span>
+            </div>
+          </div>
+
+          <!-- Search, Category & View Toggle Toolbar -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+              <div class="relative flex-1 max-w-md">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="searchInput" type="text" oninput="renderEquipmentList()" placeholder="Search code, model, serial no, or site..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-400 focus:outline-none text-sm transition-colors" />
+              </div>
+              <select id="categoryFilter" onchange="renderEquipmentList()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-slate-400 focus:outline-none text-sm font-medium text-slate-700">
+                <option value="ALL">All Categories</option>
+                <option value="Excavator">Excavator</option>
+                <option value="Bulldozer">Bulldozer</option>
+                <option value="Mobile Crane">Mobile Crane</option>
+                <option value="Wheel Loader">Wheel Loader</option>
+                <option value="Dump Truck">Dump Truck</option>
+                <option value="Vibratory Roller">Vibratory Roller</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+              <!-- Status Filter Pills -->
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-slate-900 text-white border-slate-900">All</button>
+                <button onclick="setStatusFilter('ON_RENTAL')" data-status="ON_RENTAL" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-white text-slate-600 border-slate-200 hover:bg-slate-50">On Rental</button>
+                <button onclick="setStatusFilter('AVAILABLE')" data-status="AVAILABLE" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-white text-slate-600 border-slate-200 hover:bg-slate-50">Available</button>
+                <button onclick="setStatusFilter('UNDER_REPAIR')" data-status="UNDER_REPAIR" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-white text-slate-600 border-slate-200 hover:bg-slate-50">Under Repair</button>
+              </div>
+
+              <!-- Card / Table Toggle -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+                <button id="btnCardView" onclick="setLayoutMode('card')" class="p-1.5 rounded-lg bg-white text-slate-900 shadow-sm" title="Card View">
+                  <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                </button>
+                <button id="btnTableView" onclick="setLayoutMode('table')" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900" title="Table View">
+                  <i data-lucide="list" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Equipment Card Grid (Reference Layout + Soft Slate Palette) -->
+          <div id="equipmentCardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+          <!-- Equipment Table View -->
+          <div id="equipmentTableWrap" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Equipment</th>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Location / Site</th>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</th>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Hour Meter</th>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Net Profit / ROI</th>
+                    <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="equipmentTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       360° EQUIPMENT DETAIL DRAWER
+  ========================================================== -->
+  <div id="drawerBackdrop" onclick="closeDetailDrawer()" class="fixed inset-0 bg-slate-900/30 backdrop-blur-[2px] z-50 hidden"></div>
+  <aside id="detailDrawer" class="fixed top-0 right-0 z-50 h-screen w-full max-w-2xl bg-white border-l border-slate-200 shadow-2xl transform translate-x-full transition-transform duration-250 flex flex-col">
+    <!-- Drawer Header -->
+    <div id="drawerHeader" class="p-5 border-b border-slate-200 flex items-start justify-between gap-4 bg-slate-50/70"></div>
+
+    <!-- Drawer Tabs -->
+    <div class="px-5 border-b border-slate-200 flex items-center gap-5 overflow-x-auto bg-white">
+      <button data-tab="overview" onclick="switchDetailTab('overview')" class="detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap">Overview & ROI</button>
+      <button data-tab="projects" onclick="switchDetailTab('projects')" class="detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Project & Transactions</button>
+      <button data-tab="repairs" onclick="switchDetailTab('repairs')" class="detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Repair History & Budget</button>
+      <button data-tab="compliance" onclick="switchDetailTab('compliance')" class="detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">Compliance & Lock</button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div id="drawerBody" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+  </aside>
+
+  <!-- =========================================================
+       ADD EQUIPMENT MODAL
+  ========================================================== -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px]">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-in-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Register New Equipment</h3>
+          <p class="text-xs text-slate-500">Add a unit directly to Equipment Master 360°</p>
+        </div>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitNewEquipment(event)" class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Equipment Code</label>
+            <input id="newCode" required placeholder="e.g. EXC-015" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+            <select id="newCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-500">
+              <option>Excavator</option>
+              <option>Bulldozer</option>
+              <option>Mobile Crane</option>
+              <option>Wheel Loader</option>
+              <option>Dump Truck</option>
+              <option>Vibratory Roller</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Brand & Model</label>
+            <input id="newModel" required placeholder="e.g. Komatsu PC200-8M0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Location / Yard</label>
+            <input id="newLocation" required placeholder="e.g. Jakarta Main Yard" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Acquisition Cost (USD)</label>
+            <input id="newCost" type="number" required min="1000" value="145000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm">Save Equipment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">Saved successfully</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. REAL HEAVY EQUIPMENT PHOTOGRAPHS (WITH FALLBACK)
+    // =========================================================
+    const CATEGORY_PHOTOS = {
+      'Excavator': 'https://images.unsplash.com/photo-1580901368919-7738efb0f87e?auto=format&fit=crop&w=600&q=80',
+      'Bulldozer': 'https://images.unsplash.com/photo-1578319439584-104c94d37305?auto=format&fit=crop&w=600&q=80',
+      'Mobile Crane': 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80',
+      'Wheel Loader': 'https://images.unsplash.com/photo-1566041510639-8d95a2490bfb?auto=format&fit=crop&w=600&q=80',
+      'Dump Truck': 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=600&q=80',
+      'Vibratory Roller': 'https://images.unsplash.com/photo-1541888946425-d04c00534491?auto=format&fit=crop&w=600&q=80'
+    };
+
+    const CATEGORY_ICONS = {
+      'Excavator': 'pickaxe',
+      'Bulldozer': 'mountain',
+      'Mobile Crane': 'construction',
+      'Wheel Loader': 'truck',
+      'Dump Truck': 'truck',
+      'Vibratory Roller': 'circle-dot'
+    };
+
+    function getCategoryPhotoUrl(category) {
+      return CATEGORY_PHOTOS[category] || CATEGORY_PHOTOS['Excavator'];
+    }
+
+    function getFallbackImageUrl(category) {
+      return `https://placehold.co/320x320/E2E8F0/475569?text=${encodeURIComponent(category || 'Equipment')}`;
+    }
+
+    function getCategoryIllustration(category) {
+      const src = getCategoryPhotoUrl(category);
+      const fallback = getFallbackImageUrl(category);
+      return `<img src="${src}" alt="${category}" loading="lazy" onerror="this.onerror=null;this.src='${fallback}';" class="w-full h-full object-cover object-center block" />`;
+    }
+
+    function getCornerStatusBadge(status) {
+      if (status === 'ON_RENTAL' || status === 'AVAILABLE') {
+        return `<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-white shadow-sm" title="Operational">
+          <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+        </span>`;
+      }
+      if (status === 'UNDER_REPAIR') {
+        return `<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-rose-500 border-2 border-white flex items-center justify-center text-white shadow-sm" title="Under Repair">
+          <i data-lucide="wrench" class="w-3 h-3 stroke-[2.5]"></i>
+        </span>`;
+      }
+      return `<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-amber-500 border-2 border-white flex items-center justify-center text-white shadow-sm" title="Inspection / Reserved">
+        <i data-lucide="clock" class="w-3 h-3 stroke-[2.5]"></i>
+      </span>`;
+    }
+
+    // =========================================================
+    // 2. SAMPLE FLEET DATA
+    // =========================================================
+    const FLEET_DATA = [
+      {
+        id: 'EXC-001',
+        model: 'Komatsu PC200-8M0',
+        category: 'Excavator',
+        serialNo: 'KMTPC200-88421',
+        location: 'IKN Infrastructure Sector 3',
+        status: 'ON_RENTAL',
+        hm: 4120,
+        acquisitionCost: 145000,
+        lifetimeRevenue: 238000,
+        repairSpend: 18400,
+        repairBudget: 25000,
+        siloOk: true,
+        siloExpiry: '2027-08-14',
+        siaNumber: 'SIA-DISNAKER-2026-0812',
+        siaIssuer: 'Disnaker DKI Jakarta',
+        siaExpiry: '2027-08-14',
+        lockedBy: 'CNT-2026-0412 (Sales Order)',
+        projects: [
+          { tx: 'CNT-2026-0412', customer: 'PT Wijaya Karya', site: 'IKN Infrastructure Sector 3', period: 'Aug 2026 – Present', value: 76000, status: 'ACTIVE' },
+          { tx: 'CNT-2025-0918', customer: 'PT Adhi Karya', site: 'Patimban Port Phase 2', period: 'Nov 2025 – Jun 2026', value: 162000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0194', date: '2026-10-12', issue: 'Hydraulic hose leak replacement', cost: 4200, status: 'COMPLETED' },
+          { wo: 'WO-2026-0088', date: '2026-05-03', issue: '2000h PM service & filter kit', cost: 6800, status: 'COMPLETED' },
+          { wo: 'WO-2025-0412', date: '2025-11-21', issue: 'Undercarriage track shoe tension', cost: 7400, status: 'COMPLETED' }
+        ]
+      },
+      {
+        id: 'DOZ-004',
+        model: 'Caterpillar D6R XL',
+        category: 'Bulldozer',
+        serialNo: 'CATD6R-55190',
+        location: 'Kaltim Coal Mining Pit B',
+        status: 'ON_RENTAL',
+        hm: 6350,
+        acquisitionCost: 220000,
+        lifetimeRevenue: 315000,
+        repairSpend: 32500,
+        repairBudget: 40000,
+        siloOk: true,
+        siloExpiry: '2027-04-22',
+        siaNumber: 'SIA-DISNAKER-2026-0541',
+        siaIssuer: 'Disnaker Kaltim',
+        siaExpiry: '2027-04-22',
+        lockedBy: 'CNT-2026-0388 (Sales Order)',
+        projects: [
+          { tx: 'CNT-2026-0388', customer: 'PT Bukit Asam Partner', site: 'Kaltim Coal Mining Pit B', period: 'Jun 2026 – Present', value: 145000, status: 'ACTIVE' },
+          { tx: 'CNT-2025-0401', customer: 'PT Hutama Karya', site: 'Trans-Sumatra Toll Sec 4', period: 'Jan 2025 – Apr 2026', value: 170000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0211', date: '2026-11-04', issue: 'Blade cylinder seal kit', cost: 11500, status: 'COMPLETED' },
+          { wo: 'WO-2026-0019', date: '2026-02-18', issue: 'Final drive oil & bearing overhaul', cost: 21000, status: 'COMPLETED' }
+        ]
+      },
+      {
+        id: 'CRN-002',
+        model: 'Tadano GR-500EX',
+        category: 'Mobile Crane',
+        serialNo: 'TDN500-11204',
+        location: 'Jakarta Main Yard',
+        status: 'AVAILABLE',
+        hm: 2890,
+        acquisitionCost: 310000,
+        lifetimeRevenue: 342000,
+        repairSpend: 14200,
+        repairBudget: 28000,
+        siloOk: false,
+        siloExpiry: '2027-01-12',
+        siaNumber: 'SIA-DISNAKER-2025-1109',
+        siaIssuer: 'Disnaker DKI Jakarta',
+        siaExpiry: '2027-01-12',
+        lockedBy: 'Unlocked (Ready for Allocation)',
+        projects: [
+          { tx: 'CNT-2026-0215', customer: 'PT Pertamina EPC', site: 'Balongan Refinery Turnaround', period: 'Mar 2026 – Oct 2026', value: 198000, status: 'COMPLETED' },
+          { tx: 'CNT-2025-0640', customer: 'PT Pelindo Solusi', site: 'Tanjung Priok Terminal', period: 'Jun 2025 – Jan 2026', value: 144000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0250', date: '2026-11-28', issue: 'Boom wire rope inspection & lube', cost: 5400, status: 'COMPLETED' },
+          { wo: 'WO-2025-0710', date: '2025-09-10', issue: 'Outrigger pressure valve swap', cost: 8800, status: 'COMPLETED' }
+        ]
+      },
+      {
+        id: 'LDR-007',
+        model: 'Volvo L120H Loader',
+        category: 'Wheel Loader',
+        serialNo: 'VLVL120-90412',
+        location: 'Central Workshop — Bay 3',
+        status: 'UNDER_REPAIR',
+        hm: 7810,
+        acquisitionCost: 195000,
+        lifetimeRevenue: 184000,
+        repairSpend: 46800,
+        repairBudget: 35000,
+        siloOk: true,
+        siloExpiry: '2027-11-30',
+        siaNumber: 'SIA-DISNAKER-2026-1420',
+        siaIssuer: 'Disnaker Jawa Timur',
+        siaExpiry: '2027-11-30',
+        lockedBy: 'WO-2026-0302 (Repair Work Order)',
+        projects: [
+          { tx: 'CNT-2026-0119', customer: 'PT Semen Nusantara', site: 'Tuban Quarry Plant', period: 'Jan 2026 – Nov 2026', value: 112000, status: 'COMPLETED' },
+          { tx: 'CNT-2024-0812', customer: 'PT Holcim Logistics', site: 'Narogong Batching Plant', period: 'Aug 2024 – Dec 2025', value: 72000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0302', date: '2026-12-10', issue: 'Transmission torque converter overhaul', cost: 26800, status: 'IN_PROGRESS' },
+          { wo: 'WO-2026-0140', date: '2026-07-19', issue: 'Bucket teeth & pin bushing replacement', cost: 9200, status: 'COMPLETED' },
+          { wo: 'WO-2025-0980', date: '2025-12-02', issue: 'Turbocharger assembly replacement', cost: 10800, status: 'COMPLETED' }
+        ]
+      },
+      {
+        id: 'DMP-011',
+        model: 'Hino 500 FM 260 JD',
+        category: 'Dump Truck',
+        serialNo: 'HNO260-77412',
+        location: 'Subang Logistics Hub',
+        status: 'ON_RENTAL',
+        hm: 5230,
+        acquisitionCost: 92000,
+        lifetimeRevenue: 148000,
+        repairSpend: 11900,
+        repairBudget: 18000,
+        siloOk: true,
+        siloExpiry: '2027-06-05',
+        siaNumber: 'SIA-DISNAKER-2026-0988',
+        siaIssuer: 'Disnaker Jawa Barat',
+        siaExpiry: '2027-06-05',
+        lockedBy: 'CNT-2026-0445 (Sales Order)',
+        projects: [
+          { tx: 'CNT-2026-0445', customer: 'PT Jasa Marga Infra', site: 'Subang Logistics Hub', period: 'Sep 2026 – Present', value: 52000, status: 'ACTIVE' },
+          { tx: 'CNT-2025-0512', customer: 'PT PP Persero', site: 'Batang Industrial Park', period: 'May 2025 – Aug 2026', value: 96000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0177', date: '2026-08-22', issue: 'Leaf spring & brake pad set', cost: 5100, status: 'COMPLETED' },
+          { wo: 'WO-2026-0041', date: '2026-03-14', issue: 'Engine oil & injector calibration', cost: 6800, status: 'COMPLETED' }
+        ]
+      },
+      {
+        id: 'VBR-003',
+        model: 'Bomag BW 211 D-40',
+        category: 'Vibratory Roller',
+        serialNo: 'BMG211-33108',
+        location: 'Jakarta Main Yard',
+        status: 'AVAILABLE',
+        hm: 1940,
+        acquisitionCost: 112000,
+        lifetimeRevenue: 159000,
+        repairSpend: 6800,
+        repairBudget: 15000,
+        siloOk: true,
+        siloExpiry: '2027-09-18',
+        siaNumber: 'SIA-DISNAKER-2026-1204',
+        siaIssuer: 'Disnaker DKI Jakarta',
+        siaExpiry: '2027-09-18',
+        lockedBy: 'Unlocked (Ready for Allocation)',
+        projects: [
+          { tx: 'CNT-2026-0301', customer: 'PT Waskita Karya', site: 'Bekasi Feeder Road', period: 'May 2026 – Nov 2026', value: 84000, status: 'COMPLETED' },
+          { tx: 'CNT-2025-0722', customer: 'PT Total Bangun', site: 'Cikarang Dry Port', period: 'Jul 2025 – Mar 2026', value: 75000, status: 'COMPLETED' }
+        ],
+        repairs: [
+          { wo: 'WO-2026-0228', date: '2026-11-15', issue: 'Vibration drum rubber mount', cost: 3400, status: 'COMPLETED' },
+          { wo: 'WO-2025-0891', date: '2025-10-30', issue: 'Scheduled 1000h PM service', cost: 3400, status: 'COMPLETED' }
+        ]
+      }
+    ];
+
+    const DASHBOARD_PERIODS = {
+      Q4: { rev: 412000, util: 78, repair: 49200, profit: 186000, labels: ['Oct', 'Nov', 'Dec'], revSeries: [128, 139, 145], repSeries: [14, 19, 16.2] },
+      YTD: { rev: 1386000, util: 74, repair: 130600, profit: 618000, labels: ['Jan–Feb', 'Mar–Apr', 'May–Jun', 'Jul–Aug', 'Sep–Oct', 'Nov–Dec'], revSeries: [195, 218, 224, 241, 250, 258], repSeries: [18, 21, 22, 19, 25, 25.6] },
+      ALL: { rev: 2840000, util: 76, repair: 268400, profit: 1212000, labels: ['2024', '2025', '2026'], revSeries: [640, 814, 1386], repSeries: [62, 75.8, 130.6] }
+    };
+
+    // State
+    let currentStatusFilter = 'ALL';
+    let currentLayoutMode = 'card';
+    let currentUnitId = null;
+    let currentDetailTab = 'overview';
+    let revenueChartInstance = null;
+    let statusChartInstance = null;
+
+    function fmtUsd(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${Math.abs(Math.round(val)).toLocaleString('en-US')}`;
+    }
+
+    function fmtUsdK(val) {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+      return `${sign}$${abs}`;
+    }
+
+    function animateValue(el, end, prefix = '', suffix = '') {
+      if (!el) return;
+      const duration = 550;
+      const startTime = performance.now();
+      function step(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(end * eased);
+        el.textContent = `${prefix}${current.toLocaleString('en-US')}${suffix}`;
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // =========================================================
+    // 3. NAVIGATION & SIDEBAR
+    // =========================================================
+    function switchView(view) {
+      const dash = document.getElementById('view-dashboard');
+      const eq = document.getElementById('view-equipment');
+      const title = document.getElementById('pageTitle');
+      const sub = document.getElementById('pageSubtitle');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === view;
+        btn.className = active
+          ? 'sidebar-item nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors bg-slate-900 text-white shadow-sm'
+          : 'sidebar-item nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+      });
+
+      if (view === 'dashboard') {
+        dash.classList.remove('hidden');
+        eq.classList.add('hidden');
+        title.textContent = 'Executive Dashboard';
+        sub.textContent = 'Real-time fleet utilization, revenue performance, and ROI signals';
+      } else {
+        dash.classList.add('hidden');
+        eq.classList.remove('hidden');
+        title.textContent = 'Equipment Master 360°';
+        sub.textContent = 'Complete fleet register with project history, transactions, and repair budgets';
+        renderEquipmentList();
+      }
+      toggleMobileSidebar(false);
+    }
+
+    function toggleSidebarCollapse() {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('mobileBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    // =========================================================
+    // 4. EXECUTIVE DASHBOARD RENDERING
+    // =========================================================
+    function setDashboardPeriod(periodKey) {
+      document.querySelectorAll('.period-btn').forEach(b => {
+        const active = b.getAttribute('data-period') === periodKey;
+        b.className = active
+          ? 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-slate-900 text-white'
+          : 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900';
+      });
+
+      const d = DASHBOARD_PERIODS[periodKey];
+      animateValue(document.getElementById('kpiRevenue'), d.rev, '$');
+      animateValue(document.getElementById('kpiUtil'), d.util, '', '%');
+      animateValue(document.getElementById('kpiRepair'), d.repair, '$');
+      animateValue(document.getElementById('kpiProfit'), d.profit, '$');
+
+      renderCharts(d);
+    }
+
+    function renderCharts(periodData) {
+      if (typeof Chart === 'undefined') return;
+
+      const revCtx = document.getElementById('revenueChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+      revenueChartInstance = new Chart(revCtx, {
+        type: 'bar',
+        data: {
+          labels: periodData.labels,
+          datasets: [
+            {
+              label: 'Revenue ($K)',
+              data: periodData.revSeries,
+              backgroundColor: '#0F172A',
+              borderRadius: 8,
+              barPercentage: 0.6
+            },
+            {
+              label: 'Repair Cost ($K)',
+              data: periodData.repSeries,
+              backgroundColor: '#CBD5E1',
+              borderRadius: 8,
+              barPercentage: 0.6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { boxWidth: 10, font: { size: 11, weight: '600' }, color: '#475569' } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 11 } } },
+            y: { grid: { color: '#F1F5F9' }, ticks: { color: '#64748B', font: { size: 11 }, callback: v => `$${v}K` } }
+          }
+        }
+      });
+
+      const counts = {
+        ON_RENTAL: FLEET_DATA.filter(x => x.status === 'ON_RENTAL').length,
+        AVAILABLE: FLEET_DATA.filter(x => x.status === 'AVAILABLE').length,
+        UNDER_REPAIR: FLEET_DATA.filter(x => x.status === 'UNDER_REPAIR').length
+      };
+
+      const stCtx = document.getElementById('statusChart').getContext('2d');
+      if (statusChartInstance) statusChartInstance.destroy();
+      statusChartInstance = new Chart(stCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['On Rental', 'Available', 'Under Repair'],
+          datasets: [{
+            data: [counts.ON_RENTAL, counts.AVAILABLE, counts.UNDER_REPAIR],
+            backgroundColor: ['#10B981', '#0EA5E9', '#F43F5E'],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      document.getElementById('statusLegend').innerHTML = `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50"><span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>On Rental</span><strong class="text-slate-900">${counts.ON_RENTAL}</strong></div>
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50"><span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Available</span><strong class="text-slate-900">${counts.AVAILABLE}</strong></div>
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 col-span-2"><span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Under Repair</span><strong class="text-slate-900">${counts.UNDER_REPAIR}</strong></div>
+      `;
+    }
+
+    function renderRoiSignalTable() {
+      const tbody = document.getElementById('roiSignalBody');
+      tbody.innerHTML = FLEET_DATA.map(u => {
+        const net = u.lifetimeRevenue - u.acquisitionCost - u.repairSpend;
+        const roi = Math.round((net / u.acquisitionCost) * 100);
+        const signal = roi >= 35
+          ? { text: 'BUY MORE', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+          : roi >= 0
+          ? { text: 'KEEP', cls: 'bg-sky-50 text-sky-700 border-sky-200' }
+          : { text: 'REVIEW / DISPOSE', cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+
+        const statusCls = u.status === 'ON_RENTAL'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : u.status === 'AVAILABLE'
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+
+        return `
+          <tr class="hover:bg-slate-50 transition-colors cursor-pointer" onclick="openDetailDrawer('${u.id}'); switchDetailTab('overview');">
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">${getCategoryIllustration(u.category)}</div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">${u.model}</p>
+                  <p class="text-xs text-slate-500">${u.id} · ${u.category}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusCls}">${u.status.replace(/_/g, ' ')}</span></td>
+            <td class="px-5 py-3.5 text-sm font-semibold text-slate-800 text-right">${fmtUsd(u.lifetimeRevenue)}</td>
+            <td class="px-5 py-3.5 text-sm text-slate-600 text-right">${fmtUsd(u.repairSpend)}</td>
+            <td class="px-5 py-3.5 text-sm font-bold text-right ${roi >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${roi >= 0 ? '+' : ''}${roi}%</td>
+            <td class="px-5 py-3.5 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${signal.cls}">${signal.text}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 5. EQUIPMENT MASTER 360° (REFERENCE LAYOUT + SLATE PALETTE)
+    // =========================================================
+    function setStatusFilter(status) {
+      currentStatusFilter = status;
+      document.querySelectorAll('.status-pill').forEach(p => {
+        const active = p.getAttribute('data-status') === status;
+        p.className = active
+          ? 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-slate-900 text-white border-slate-900'
+          : 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+      });
+      renderEquipmentList();
+    }
+
+    function setLayoutMode(mode) {
+      currentLayoutMode = mode;
+      const grid = document.getElementById('equipmentCardGrid');
+      const tbl = document.getElementById('equipmentTableWrap');
+      const bCard = document.getElementById('btnCardView');
+      const bTbl = document.getElementById('btnTableView');
+
+      if (mode === 'card') {
+        grid.classList.remove('hidden');
+        tbl.classList.add('hidden');
+        bCard.className = 'p-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+        bTbl.className = 'p-1.5 rounded-lg text-slate-500 hover:text-slate-900';
+      } else {
+        grid.classList.add('hidden');
+        tbl.classList.remove('hidden');
+        bTbl.className = 'p-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+        bCard.className = 'p-1.5 rounded-lg text-slate-500 hover:text-slate-900';
+      }
+    }
+
+    function renderEquipmentList() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const filtered = FLEET_DATA.filter(u => {
+        const matchQ = !q || u.id.toLowerCase().includes(q) || u.model.toLowerCase().includes(q) || u.serialNo.toLowerCase().includes(q) || u.location.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || u.category === cat;
+        const matchStatus = currentStatusFilter === 'ALL' || u.status === currentStatusFilter;
+        return matchQ && matchCat && matchStatus;
+      });
+
+      document.getElementById('sidebarFleetCount').textContent = FLEET_DATA.length;
+
+      // Update Equipment Master Summary Widgets (incl. SIA Compliance)
+      const totalUnits = FLEET_DATA.length;
+      const rentedUnits = FLEET_DATA.filter(u => u.status === 'ON_RENTAL').length;
+      const availUnits = FLEET_DATA.filter(u => u.status === 'AVAILABLE').length;
+      const validSiaUnits = FLEET_DATA.filter(u => u.siloOk).length;
+      const expiringSiaUnits = totalUnits - validSiaUnits;
+
+      const elTotal = document.getElementById('eqWidgetTotal');
+      const elRented = document.getElementById('eqWidgetRented');
+      const elAvail = document.getElementById('eqWidgetAvailable');
+      const elSiaValid = document.getElementById('eqWidgetSiaValid');
+      const elSiaAlert = document.getElementById('eqWidgetSiaAlert');
+
+      if (elTotal) elTotal.textContent = totalUnits;
+      if (elRented) elRented.textContent = rentedUnits;
+      if (elAvail) elAvail.textContent = availUnits;
+      if (elSiaValid) elSiaValid.textContent = `${validSiaUnits}/${totalUnits}`;
+      if (elSiaAlert) {
+        elSiaAlert.textContent = expiringSiaUnits > 0
+          ? `${expiringSiaUnits} expiring soon`
+          : 'All SIA certificates valid';
+        elSiaAlert.className = expiringSiaUnits > 0
+          ? 'text-[11px] font-semibold text-amber-600 mt-0.5'
+          : 'text-[11px] font-semibold text-emerald-600 mt-0.5';
+      }
+
+      const grid = document.getElementById('equipmentCardGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 xl:col-span-3 bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center text-sm text-slate-500">No equipment matches your current filter.</div>`;
+      } else {
+        grid.innerHTML = filtered.map(u => {
+          const profit = u.lifetimeRevenue - u.acquisitionCost - u.repairSpend;
+          const roiPct = u.acquisitionCost > 0 ? Math.round((profit / u.acquisitionCost) * 100) : 0;
+          const catIcon = CATEGORY_ICONS[u.category] || 'briefcase';
+          const statusShort = u.status.replace(/_/g, ' ');
+          const statusPillCls = u.status === 'ON_RENTAL'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : u.status === 'AVAILABLE'
+            ? 'bg-sky-50 text-sky-700 border-sky-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200';
+          const statusDotCls = u.status === 'ON_RENTAL'
+            ? 'bg-emerald-500'
+            : u.status === 'AVAILABLE'
+            ? 'bg-sky-500'
+            : 'bg-rose-500';
+
+          const compText = u.siloOk ? 'VALID' : 'EXPIRING SOON';
+          const compPillCls = u.siloOk
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-amber-50 text-amber-700 border-amber-200';
+          const compDotCls = u.siloOk ? 'bg-emerald-500' : 'bg-amber-500';
+
+          return `
+            <div class="bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col">
+              <!-- Header Row: Real Photo Thumbnail + Name & Category Pill + More Options -->
+              <div class="flex items-start gap-3.5">
+                <div class="relative shrink-0">
+                  <div class="w-16 h-16 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm">
+                    ${getCategoryIllustration(u.category)}
+                  </div>
+                  ${getCornerStatusBadge(u.status)}
+                </div>
+
+                <div class="min-w-0 flex-1 pt-0.5">
+                  <h4 class="text-base font-bold text-slate-900 leading-snug truncate" title="${u.model}">${u.model}</h4>
+                  <div class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200/80">
+                    <i data-lucide="${catIcon}" class="w-3.5 h-3.5"></i>
+                    <span>${u.category}</span>
+                  </div>
+                </div>
+
+                <button type="button" onclick="openDetailDrawer('${u.id}'); switchDetailTab('compliance');" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0" title="More options">
+                  <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Dashed Divider -->
+              <div class="border-t border-dashed border-slate-200 my-4"></div>
+
+              <!-- 2-Column Metadata Grid -->
+              <div class="grid grid-cols-2 gap-x-4 gap-y-3.5 flex-1">
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Equipment Code</p>
+                  <p class="text-sm font-bold text-slate-900 mt-0.5">${u.id}</p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Location / Site</p>
+                  <p class="text-sm font-bold text-slate-900 mt-0.5 truncate" title="${u.location}">${u.location}</p>
+                </div>
+
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Operational Status</p>
+                  <div class="mt-1">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide border ${statusPillCls}">
+                      <span class="w-1.5 h-1.5 rounded-full ${statusDotCls}"></span>
+                      ${statusShort}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Compliance (SILO)</p>
+                  <div class="mt-1">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide border ${compPillCls}">
+                      <span class="w-1.5 h-1.5 rounded-full ${compDotCls}"></span>
+                      ${compText}
+                    </span>
+                  </div>
+                  <p class="text-[10px] text-slate-400 mt-1 truncate" title="${u.siaNumber || ''}">SIA: ${u.siaNumber || '-'}</p>
+                </div>
+
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Net Profit / ROI</p>
+                  <p class="text-sm font-bold ${profit >= 0 ? 'text-slate-900' : 'text-rose-600'} mt-0.5">${fmtUsdK(profit)} <span class="text-xs font-semibold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-500'}">(${roiPct >= 0 ? '+' : ''}${roiPct}%)</span></p>
+                </div>
+                <div>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Hour Meter</p>
+                  <p class="text-sm font-bold text-slate-900 mt-0.5">${u.hm.toLocaleString('en-US')} hrs</p>
+                </div>
+              </div>
+
+              <!-- Dashed Divider -->
+              <div class="border-t border-dashed border-slate-200 my-4"></div>
+
+              <!-- Footer Action Buttons -->
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="openDetailDrawer('${u.id}'); switchDetailTab('overview');" class="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-all active:scale-[0.98]">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                  <span>View Details</span>
+                </button>
+                <button type="button" onclick="openDetailDrawer('${u.id}'); switchDetailTab('repairs');" class="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                  <span>Manage</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Table View
+      const tbody = document.getElementById('equipmentTableBody');
+      tbody.innerHTML = filtered.map(u => {
+        const profit = u.lifetimeRevenue - u.acquisitionCost - u.repairSpend;
+        const roiPct = u.acquisitionCost > 0 ? Math.round((profit / u.acquisitionCost) * 100) : 0;
+        const statusCls = u.status === 'ON_RENTAL'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : u.status === 'AVAILABLE'
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200';
+        return `
+          <tr class="hover:bg-slate-50 transition-colors cursor-pointer" onclick="openDetailDrawer('${u.id}'); switchDetailTab('overview');">
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">${getCategoryIllustration(u.category)}</div>
+                <div>
+                  <p class="text-sm font-bold text-slate-900">${u.model}</p>
+                  <p class="text-xs text-slate-500">${u.id} · ${u.category}</p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-sm text-slate-700">${u.location}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusCls}">${u.status.replace(/_/g, ' ')}</span></td>
+            <td class="px-4 py-3 text-sm text-slate-700 text-right">${u.hm.toLocaleString('en-US')} hrs</td>
+            <td class="px-4 py-3 text-sm font-semibold text-right ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtUsdK(profit)} (${roiPct >= 0 ? '+' : ''}${roiPct}%)</td>
+            <td class="px-4 py-3 text-right">
+              <button type="button" onclick="event.stopPropagation(); openDetailDrawer('${u.id}'); switchDetailTab('repairs');" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors">Manage</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      refreshIcons();
+    }
+
+    // =========================================================
+    // 6. 360° DETAIL DRAWER
+    // =========================================================
+    function openDetailDrawer(unitId) {
+      currentUnitId = unitId;
+      const u = FLEET_DATA.find(x => x.id === unitId);
+      if (!u) return;
+
+      document.getElementById('drawerHeader').innerHTML = `
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-14 h-14 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">${getCategoryIllustration(u.category)}</div>
+          <div class="min-w-0">
+            <h3 class="text-base font-extrabold text-slate-900 truncate">${u.model}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${u.id} · ${u.category} · SN: ${u.serialNo}</p>
+          </div>
+        </div>
+        <button onclick="closeDetailDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      `;
+
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('detailDrawer').classList.remove('translate-x-full');
+      switchDetailTab(currentDetailTab);
+      refreshIcons();
+    }
+
+    function closeDetailDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('detailDrawer').classList.add('translate-x-full');
+    }
+
+    function switchDetailTab(tab) {
+      currentDetailTab = tab;
+      document.querySelectorAll('.detail-tab').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = active
+          ? 'detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap'
+          : 'detail-tab py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
+      });
+
+      const u = FLEET_DATA.find(x => x.id === currentUnitId);
+      if (!u) return;
+      const body = document.getElementById('drawerBody');
+
+      if (tab === 'overview') {
+        const net = u.lifetimeRevenue - u.acquisitionCost - u.repairSpend;
+        const roi = Math.round((net / u.acquisitionCost) * 100);
+        body.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><p class="text-[11px] font-semibold text-slate-500">Acquisition Cost</p><p class="text-lg font-extrabold text-slate-900 mt-1">${fmtUsd(u.acquisitionCost)}</p></div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><p class="text-[11px] font-semibold text-emerald-700">Lifetime Revenue</p><p class="text-lg font-extrabold text-emerald-900 mt-1">${fmtUsd(u.lifetimeRevenue)}</p></div>
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200"><p class="text-[11px] font-semibold text-rose-700">Total Repair Spend</p><p class="text-lg font-extrabold text-rose-900 mt-1">${fmtUsd(u.repairSpend)}</p></div>
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200"><p class="text-[11px] font-semibold text-sky-700">Net Profit / ROI</p><p class="text-lg font-extrabold ${net >= 0 ? 'text-sky-900' : 'text-rose-700'} mt-1">${fmtUsd(net)} (${roi >= 0 ? '+' : ''}${roi}%)</p></div>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5 text-sm">
+            <div class="flex justify-between"><span class="text-slate-500">Current Location</span><strong class="text-slate-900">${u.location}</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Hour Meter</span><strong class="text-slate-900">${u.hm.toLocaleString('en-US')} hrs</strong></div>
+            <div class="flex justify-between"><span class="text-slate-500">Active Lock</span><strong class="text-slate-900">${u.lockedBy}</strong></div>
+          </div>
+        `;
+      } else if (tab === 'projects') {
+        body.innerHTML = u.projects.length === 0
+          ? `<p class="text-sm text-slate-500">No rental projects recorded yet.</p>`
+          : u.projects.map(p => `
+              <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${p.tx}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-600 border-slate-200'}">${p.status}</span>
+                </div>
+                <p class="text-sm font-bold text-slate-900">${p.site}</p>
+                <p class="text-xs text-slate-500">${p.customer} · ${p.period}</p>
+                <p class="text-xs font-semibold text-slate-800 pt-1">Contract Value: ${fmtUsd(p.value)}</p>
+              </div>
+            `).join('');
+      } else if (tab === 'repairs') {
+        const pct = Math.min(Math.round((u.repairSpend / u.repairBudget) * 100), 100);
+        const overBudget = u.repairSpend > u.repairBudget;
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+              <span class="text-slate-600">Annual Repair Budget Utilization</span>
+              <span class="${overBudget ? 'text-rose-600' : 'text-slate-900'}">${fmtUsd(u.repairSpend)} / ${fmtUsd(u.repairBudget)} (${Math.round((u.repairSpend / u.repairBudget) * 100)}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full ${overBudget ? 'bg-rose-500' : 'bg-slate-900'} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="space-y-2.5">
+            ${u.repairs.length === 0 ? `<p class="text-sm text-slate-500">No repair work orders recorded.</p>` : u.repairs.map(r => `
+              <div class="p-4 rounded-2xl border border-slate-200 bg-white flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-900">${r.wo}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${r.status === 'IN_PROGRESS' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${r.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">${r.issue}</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${r.date}</p>
+                </div>
+                <p class="text-sm font-bold text-slate-900 shrink-0">${fmtUsd(r.cost)}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (tab === 'compliance') {
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl border ${u.siloOk ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider ${u.siloOk ? 'text-emerald-700' : 'text-amber-700'}">SIA / SILO K3 Certificate</p>
+                <p class="text-base font-extrabold text-slate-900 mt-1">${u.siloOk ? 'Valid & Compliant' : 'Expiring Soon — Renewal Required'}</p>
+                <p class="text-xs text-slate-600 mt-0.5">Expiry Date: <strong>${u.siaExpiry || u.siloExpiry}</strong></p>
+              </div>
+              <button type="button" onclick="renewSiaCertificate('${u.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm shrink-0 transition-colors">
+                Renew SIA (+1 Yr)
+              </button>
+            </div>
+          </div>
+
+          <!-- SIA Certificate Management Form -->
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">SIA Certificate Details</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">SIA Number</p>
+                <p class="text-xs font-bold text-slate-900 mt-1">${u.siaNumber || 'Not Registered'}</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Issuing Authority</p>
+                <p class="text-xs font-bold text-slate-900 mt-1">${u.siaIssuer || 'Disnaker'}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Single Atomic Lock Record</p>
+            <p class="text-sm font-bold text-slate-900">${u.lockedBy}</p>
+            <p class="text-xs text-slate-500">Status transitions are logged immutably to prevent ghost equipment or double-booking.</p>
+          </div>
+        `;
+      }
+      refreshIcons();
+    }
+
+    function renewSiaCertificate(unitId) {
+      const u = FLEET_DATA.find(x => x.id === unitId);
+      if (!u) return;
+      const base = new Date(u.siaExpiry || u.siloExpiry || '2027-01-01');
+      base.setFullYear(base.getFullYear() + 1);
+      const nextDate = base.toISOString().slice(0, 10);
+      u.siloOk = true;
+      u.siloExpiry = nextDate;
+      u.siaExpiry = nextDate;
+      renderEquipmentList();
+      switchDetailTab('compliance');
+      showToast(`SIA renewed for ${u.id} until ${nextDate}`);
+    }
+
+    // =========================================================
+    // 7. ADD EQUIPMENT MODAL & TOAST
+    // =========================================================
+    function openAddModal() {
+      const m = document.getElementById('addModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const m = document.getElementById('addModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitNewEquipment(e) {
+      e.preventDefault();
+      const id = document.getElementById('newCode').value.trim().toUpperCase();
+      const category = document.getElementById('newCategory').value;
+      const model = document.getElementById('newModel').value.trim();
+      const location = document.getElementById('newLocation').value.trim();
+      const acquisitionCost = Number(document.getElementById('newCost').value) || 100000;
+
+      FLEET_DATA.unshift({
+        id,
+        model,
+        category,
+        serialNo: `SN-${Date.now().toString().slice(-6)}`,
+        location,
+        status: 'AVAILABLE',
+        hm: 0,
+        acquisitionCost,
+        lifetimeRevenue: 0,
+        repairSpend: 0,
+        repairBudget: Math.round(acquisitionCost * 0.12),
+        siloOk: true,
+        siloExpiry: '2028-12-31',
+        siaNumber: `SIA-DISNAKER-2026-${Date.now().toString().slice(-4)}`,
+        siaIssuer: 'Disnaker DKI Jakarta',
+        siaExpiry: '2028-12-31',
+        lockedBy: 'Unlocked (Ready for Allocation)',
+        projects: [],
+        repairs: []
+      });
+
+      closeAddModal();
+      e.target.reset();
+      switchView('equipment');
+      renderRoiSignalTable();
+      renderCharts(DASHBOARD_PERIODS.Q4);
+      showToast(`${id} (${model}) added to Equipment Master`);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 2800);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================
+    // 8. INITIALIZATION
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderRoiSignalTable();
+        renderEquipmentList();
+        setDashboardPeriod('Q4');
+        refreshIcons();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    });
+  </script>
+</body>
+</html>

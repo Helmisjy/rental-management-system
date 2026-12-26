@@ -1,0 +1,20 @@
+{
+  "name": "apexfleet-rms",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @apexfleet/api db:generate",
+    "db:push": "pnpm --filter @apexfleet/api db:push",
+    "db:migrate": "pnpm --filter @apexfleet/api db:migrate",
+    "db:seed": "pnpm --filter @apexfleet/api db:seed"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.3"
+  }
+}
