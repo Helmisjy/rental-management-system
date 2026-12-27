@@ -129,6 +129,8 @@ export const ID_TRANSLATIONS = {
   'dashboard.subtitle': 'Ikhtisar utilisasi armada, pendapatan sewa, kepatuhan K3 SIA, dan performa operasional secara real-time.',
   'dashboard.openMaster': 'Buka Equipment Master',
   'dashboard.addUnit': 'Tambah Unit',
+  'dashboard.tabExecutive': 'Executive Summary',
+  'dashboard.tabProductivity': 'Fleet Productivity',
 
   // Equipment Master
   'equipment.title': 'Equipment Master 360°',
@@ -366,6 +368,8 @@ export const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   'dashboard.subtitle': 'Real-time overview of fleet utilization, rental revenue, SIA safety compliance, and operational performance.',
   'dashboard.openMaster': 'Open Equipment Master',
   'dashboard.addUnit': 'Add Unit',
+  'dashboard.tabExecutive': 'Executive Summary',
+  'dashboard.tabProductivity': 'Fleet Productivity',
 
   // Equipment Master
   'equipment.title': 'Equipment Master 360°',
@@ -601,6 +605,8 @@ export const JA_TRANSLATIONS: Record<TranslationKey, string> = {
   'dashboard.subtitle': '重機稼働率、レンタル売上、安全証明書(SIA)適合状況、運用実績のリアルタイム概況。',
   'dashboard.openMaster': '重機マスタを開く',
   'dashboard.addUnit': '重機を登録',
+  'dashboard.tabExecutive': 'エグゼクティブサマリー',
+  'dashboard.tabProductivity': 'フリート稼働・生産性',
 
   // Equipment Master
   'equipment.title': '重機マスタ 360°',
