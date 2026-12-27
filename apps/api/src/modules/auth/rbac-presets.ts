@@ -143,16 +143,36 @@ export const DEFAULT_SUPER_ADMIN_PASSWORD =
  * Ensures the 5 preset roles and at least 1 Super Admin account exist idempotently.
  */
 export async function ensureDefaultRbacSeed(prisma: PrismaClient): Promise<void> {
+  const [existingRoles, existingSuperAdmin] = await Promise.all([
+    prisma.sysRole.findMany({
+      where: { code: { in: PRESET_ROLES.map((p) => p.code) } },
+      include: { _count: { select: { permissions: true } } },
+    }),
+    prisma.sysUser.findFirst({
+      where: {
+        deletedAt: null,
+        status: UserStatus.ACTIVE,
+        role: { code: 'SUPER_ADMIN' },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  // Fast-path: all preset roles have permissions and an active Super Admin exists (1 round-trip!)
+  const existingByCode = new Map(existingRoles.map((r) => [r.code, r]));
+  const allRolesReady = PRESET_ROLES.every((p) => {
+    const found = existingByCode.get(p.code);
+    return found && found._count.permissions > 0;
+  });
+  if (allRolesReady && existingSuperAdmin) {
+    return;
+  }
+
   const roleMap = new Map<string, string>();
-
   for (const preset of PRESET_ROLES) {
-    let role = await prisma.sysRole.findUnique({
-      where: { code: preset.code },
-      include: { permissions: { select: { id: true } } },
-    });
-
-    if (!role) {
-      role = await prisma.sysRole.create({
+    const existing = existingByCode.get(preset.code);
+    if (!existing) {
+      const created = await prisma.sysRole.create({
         data: {
           code: preset.code,
           name: preset.name,
@@ -169,51 +189,42 @@ export async function ensureDefaultRbacSeed(prisma: PrismaClient): Promise<void>
             },
           },
         },
-        include: { permissions: { select: { id: true } } },
+        select: { id: true },
       });
-    } else if (role.permissions.length === 0) {
-      await prisma.sysRolePermission.createMany({
-        data: preset.permissions.map((p) => ({
-          roleId: role!.id,
-          module: p.module,
-          action: p.action,
-        })),
-        skipDuplicates: true,
-      });
+      roleMap.set(preset.code, created.id);
+    } else {
+      if (existing._count.permissions === 0) {
+        await prisma.sysRolePermission.createMany({
+          data: preset.permissions.map((p) => ({
+            roleId: existing.id,
+            module: p.module,
+            action: p.action,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      roleMap.set(preset.code, existing.id);
     }
-
-    roleMap.set(preset.code, role.id);
   }
 
   const superAdminRoleId = roleMap.get('SUPER_ADMIN');
-  if (!superAdminRoleId) return;
+  if (!superAdminRoleId || existingSuperAdmin) return;
 
-  const existingSuperAdmin = await prisma.sysUser.findFirst({
-    where: {
-      deletedAt: null,
+  await prisma.sysUser.upsert({
+    where: { email: DEFAULT_SUPER_ADMIN_EMAIL },
+    update: {
+      roleId: superAdminRoleId,
       status: UserStatus.ACTIVE,
-      role: { code: 'SUPER_ADMIN' },
+      deletedAt: null,
     },
-    select: { id: true },
+    create: {
+      fullName: 'Alex Morgan',
+      email: DEFAULT_SUPER_ADMIN_EMAIL,
+      passwordHash: hashPassword(DEFAULT_SUPER_ADMIN_PASSWORD),
+      jobTitle: 'VP Fleet & Operations',
+      department: 'Executive Management',
+      roleId: superAdminRoleId,
+      status: UserStatus.ACTIVE,
+    },
   });
-
-  if (!existingSuperAdmin) {
-    await prisma.sysUser.upsert({
-      where: { email: DEFAULT_SUPER_ADMIN_EMAIL },
-      update: {
-        roleId: superAdminRoleId,
-        status: UserStatus.ACTIVE,
-        deletedAt: null,
-      },
-      create: {
-        fullName: 'Alex Morgan',
-        email: DEFAULT_SUPER_ADMIN_EMAIL,
-        passwordHash: hashPassword(DEFAULT_SUPER_ADMIN_PASSWORD),
-        jobTitle: 'VP Fleet & Operations',
-        department: 'Executive Management',
-        roleId: superAdminRoleId,
-        status: UserStatus.ACTIVE,
-      },
-    });
-  }
 }

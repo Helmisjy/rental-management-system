@@ -86,6 +86,14 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      !this.configService.get<string>('JWT_SECRET')?.trim()
+    ) {
+      this.logger.warn(
+        'SECURITY WARNING: JWT_SECRET is not set in production environment! Set a strong 64+ char JWT_SECRET in apps/api/.env before exposing to public internet.',
+      );
+    }
     try {
       await ensureDefaultRbacSeed(this.prisma);
     } catch (error) {

@@ -1,4 +1,4 @@
-# Panduan Perhitungan Akuntansi & Skenario Transaksi — ApexFleet RMS
+# 04 — Panduan Perhitungan Akuntansi & Skenario Transaksi (PSAK 72) · ApexFleet RMS
 
 > **Untuk:** Tim Finance & Accounting, Admin Billing, Admin Marketing, dan Manajemen  
 > **Standar Acuan:** PSAK 72 (Pengakuan Pendapatan dari Kontrak dengan Pelanggan) & Double-Entry Bookkeeping  
@@ -72,7 +72,7 @@ Pada WET Rental, 1 Sales Order memecah tarif per jam menjadi **4 komponen** agar
 Tergantung aturan penagihan (*Charge Rule*) pada Sales Order:
 - **`ACTUAL_HOURS`:**  
   `Billable Normal Hours = Total Jam Normal Aktual`
-- **`MINIMUM_CHARGE`:**  
+- **`MIN_CHARGE_GUARANTEE`:**  
   `Billable Normal Hours = MAX(Total Jam Normal Aktual, Rate Multiplier)`  
   *(Contoh: jika minimum kontrak 200 jam/bulan dan alat hanya dipakai 160 jam, maka tetap ditagih **200 jam** — selisih 40 jam disebut **Minimum Charge Top-Up**).*
 
@@ -202,7 +202,7 @@ Jika ada jadwal pendapatan untuk bulan lalu (mis. **Desember 2026**), tetapi per
 
 **Profil Kasus:**
 - Customer: **PT Asean Pasific** (`SO: WET-002-989-12`)
-- Charge Rule = **`MINIMUM_CHARGE` (200 jam/bulan)**. Tarif Alat = `Rp 700.000/jam`, Tarif Operator = `Rp 0` (disederhanakan untuk fokus mekanisme cut-off).
+- Charge Rule = **`MIN_CHARGE_GUARANTEE` (200 jam/bulan)**. Tarif Alat = `Rp 700.000/jam`, Tarif Operator = `Rp 0`.
 - Timesheet `TS00005` periode **`21 Jan 2027 – 20 Feb 2027`** (**31 hari kalender**: 11 hari di Jan, 20 hari di Feb):
   - Jam Aktual di **Januari** (21–31 Jan): **60 jam** → `60 × Rp 700.000` = `Rp 42.000.000`
   - Jam Aktual di **Februari** (01–20 Feb): **110 jam** → `110 × Rp 700.000` = `Rp 77.000.000`
@@ -269,39 +269,29 @@ Jika ada jadwal pendapatan untuk bulan lalu (mis. **Desember 2026**), tetapi per
 | 10 Jan 2027 | `2102` | Hutang PPN Keluaran (11%) | 0 | 2.695.055 |
 | **Total** | | **Balance** | **27.195.555** | **27.195.555** |
 
-> **Mengapa `Rp 11.064.742` masuk `2103 Unearned Revenue`?**  
-> Karena pada tanggal `10 Jan 2027`, jasa sewa untuk periode `01–14 Feb 2027` **belum berjalan**. Dengan masuk ke `2103` (Kewajiban), laba bulan Januari tidak "menggelembung" secara semu. Jadwal bulan Februari tercatat di tab *Revenue Recognition Schedule* berstatus `SCHEDULED` untuk diakui saat memasuki bulan Februari (`Dr. 2103 / Cr. 4101`).
-
 ---
 
 ### Skenario 4 — DRY Rental Periode Parsial (Pembuktian Prorata 100% Presisi)
 
 **Profil Kasus:**
 - Tarif kontrak DRY = **`Rp 31.000.000 / MONTHLY`**.
-- Karena proyek sempat berhenti/ganti PO di tengah bulan Januari 2027 (31 hari), admin membuat **2 Invoice parsial** di bulan Januari:
-  - **Invoice A:** periode **`01 Jan 2027 – 15 Jan 2027`** (15 hari)
-  - **Invoice B:** periode **`16 Jan 2027 – 31 Jan 2027`** (16 hari)
-
-**Perhitungan Otomatis Sistem:**
-- **Invoice A (15 hari di Jan):** `Rp 31.000.000 × (15 / 31)` = **`Rp 15.000.000`** (`0,4839 Month Prorata`)
-- **Invoice B (16 hari di Jan):** `Rp 31.000.000 × (16 / 31)` = **`Rp 16.000.000`** (`0,5161 Month Prorata`)
-- **Total DPP Invoice A + B:** `Rp 15.000.000 + Rp 16.000.000` = **`Rp 31.000.000`** (tepat 100% tarif bulanan!).
-- **Jika admin salah ketik periode Invoice B menjadi `15 Jan – 31 Jan`:** Sistem langsung memblokir dengan pesan **Anti-Double-Billing** karena tanggal `15 Jan` sudah ditagih di Invoice A.
+- Admin membuat **2 Invoice parsial** di bulan Januari 2027 (31 hari):
+  - **Invoice A:** periode **`01 Jan 2027 – 15 Jan 2027`** (15 hari) → `Rp 31.000.000 × (15 / 31)` = **`Rp 15.000.000`**
+  - **Invoice B:** periode **`16 Jan 2027 – 31 Jan 2027`** (16 hari) → `Rp 31.000.000 × (16 / 31)` = **`Rp 16.000.000`**
+- **Total DPP Invoice A + B:** **`Rp 31.000.000`** (tepat 100% tarif bulanan!).
+- **Jika periode bertumpukan (`15 Jan – 31 Jan`):** Sistem langsung memblokir dengan **Anti-Double-Billing**.
 
 ---
 
 ### Skenario 5 — Buku Bulan Lalu Sudah Ditutup (`Period Lock = CLOSED`)
 
 **Profil Kasus:**
-- Finance Controller sudah menutup buku bulan **Desember 2026** (`Dec 2026 = CLOSED`) untuk keperluan laporan akhir tahun.
-- Pada tanggal **`05 Jan 2027`**, Admin Billing baru meng-approve Invoice untuk pekerjaan periode **`20 Dec 2026 – 31 Dec 2026`** senilai `DPP Rp 10.000.000` (`PPN Rp 1.100.000`, `Grand Total Rp 11.100.000`).
+- Periode **Desember 2026** sudah **`CLOSED`**. Pada **`05 Jan 2027`**, Admin meng-approve Invoice untuk pekerjaan **`20 Dec 2026 – 31 Dec 2026`** senilai `DPP Rp 10.000.000` (`PPN Rp 1.100.000`, `Grand Total Rp 11.100.000`).
 
-**Yang Terjadi di Sistem:**
-1. Sistem melihat jadwal pendapatan seharusnya masuk `31 Dec 2026`, namun periode `Dec 2026` berstatus **`CLOSED`**.
-2. Sistem **tidak menolak transaksi** dan **tidak mengacak-acak buku Desember 2026**.
-3. Jurnal Cut-Off otomatis digeser ke **tanggal 1 periode `OPEN` terdekat (`01 Jan 2027`)** dengan deskripsi **`[Prior-Period Cut-Off Shifted]`**:
-   - **Jurnal 1 (`01 Jan 2027`):** `Dr. 1106 Unbilled Rp 10.000.000` / `Cr. 4101 Revenue Rp 10.000.000`
-   - **Jurnal 2 (`05 Jan 2027`):** `Dr. 1102 Piutang Rp 11.100.000` / `Cr. 1106 Unbilled Rp 10.000.000` + `Cr. 2102 PPN Rp 1.100.000`
+**Perilaku Sistem:**
+- Jurnal Cut-Off tidak menyentuh buku Desember 2026, melainkan otomatis bergeser ke **tanggal 1 periode `OPEN` terdekat (`01 Jan 2027`)** dengan keterangan **`[Prior-Period Cut-Off Shifted]`**:
+  - **Jurnal 1 (`01 Jan 2027`):** `Dr. 1106 Unbilled Rp 10.000.000` / `Cr. 4101 Revenue Rp 10.000.000`
+  - **Jurnal 2 (`05 Jan 2027`):** `Dr. 1102 Piutang Rp 11.100.000` / `Cr. 1106 Unbilled Rp 10.000.000` + `Cr. 2102 PPN Rp 1.100.000`
 
 ---
 
@@ -311,21 +301,16 @@ Laporan **Detail Revenue Report** menggabungkan **4 sumber transaksi** dalam 1 t
 
 | Jenis Baris | Sumber Data | Cara Masuk Kolom `Amount Invoice` vs `Unbilled Receivable` |
 | :---: | :--- | :--- |
-| **`DO`** | Mob/Demob diakui di Delivery Order (`DELIVERED`/`RETURNED`) | Jika belum ada Invoice `APPROVED` → seluruhnya tampil di **`Unbilled Receivable`**. Begitu Invoice `APPROVED` → pindah ke **`Amount Invoice`**. |
+| **`DO`** | Mob/Demob diakui di Delivery Order (`DELIVERED`/`RETURNED`) | Belum ada Invoice `APPROVED` → **`Unbilled Receivable`**. Begitu `APPROVED` → **`Amount Invoice`**. |
 | **`CHARGE`** | Additional Charges di Sales Order aktif | Sama seperti `DO`; disebar prorata kalender mengikuti periode DO pertama. |
-| **`TS`** | Timesheet berstatus `APPROVED` & `BILLED` | Disebar prorata kalender `[Start .. End]`. Selama masih `APPROVED` (belum di-Invoice) → **`Unbilled Receivable`**. |
-| **`DRY`** | DO kontrak `DRY` (`DELIVERED`/`RETURNED`) | Periode yang sudah di-Invoice `APPROVED` tampil sebagai baris **Invoiced**; sisa hari kontrak DO yang belum ditagih otomatis dihitung prorata sebagai baris **Unbilled**. |
+| **`TS`** | Timesheet berstatus `APPROVED` & `BILLED` | Disebar prorata kalender `[Start .. End]`. Selama masih `APPROVED` → **`Unbilled Receivable`**. |
+| **`DRY`** | DO kontrak `DRY` (`DELIVERED`/`RETURNED`) | Periode yang sudah di-Invoice `APPROVED` tampil sebagai **Invoiced**; sisa hari kontrak DO otomatis dihitung prorata sebagai **Unbilled**. |
 
-#### Arti 3 Zona Kolom `REVENUE` di Kanan Laporan
-Jika Anda menarik laporan untuk periode **`01 Apr 2026 – 31 Mar 2027`**:
-1. **`Last Period`:** Porsi pendapatan dari transaksi tersebut yang jatuh **sebelum `Apr 2026`** (misal pekerjaan mulai `25 Mar 2026`).
-2. **Kolom Bulanan (`Apr 26` s.d `Mar 27`):** Porsi pendapatan yang jatuh tepat di masing-masing bulan dalam rentang laporan.
-3. **`Unearned Income`:** Porsi pendapatan yang melampaui **`Mar 2027`** (misal kontrak/invoice berjalan sampai `Apr 2027`).
-
-#### Arti Status `Due Date to Bill` & `T/S Aging (D)`
-- **`billed`** (`Aging = 0`): Transaksi sudah 100% ditagihkan ke Invoice `APPROVED` (`Unbilled Receivable = 0`).
-- **`due`** (`Aging = Hari Hari Ini − Period End`): Periode kerja sudah berakhir, tetapi belum ditagihkan ke Invoice! Angka Aging membantu Finance mengejar admin agar tagihan tidak menumpuk.
-- **`not due`** (`Aging = 0`): Masih berstatus Unbilled, tetapi tanggal akhir periode kerjanya masih di masa depan (belum jatuh waktu tagih).
+#### 3 Zona Kolom `REVENUE` & Status Penagihan
+1. **`Last Period`:** Porsi pendapatan yang jatuh sebelum tanggal awal filter laporan.
+2. **Kolom Bulanan (`Apr 26` s.d `Mar 27`):** Porsi pendapatan tepat di masing-masing bulan rentang laporan.
+3. **`Unearned Income`:** Porsi pendapatan yang melampaui tanggal akhir filter laporan.
+4. **Status `Due Date to Bill` & `T/S Aging (D)`:** `billed` (`Aging = 0`), `due` (`Aging = Hari Ini − Period End`), atau `not due` (`Aging = 0`).
 
 ---
 
@@ -333,8 +318,8 @@ Jika Anda menarik laporan untuk periode **`01 Apr 2026 – 31 Mar 2027`**:
 
 | Pertanyaan Umum | Jawaban Singkat di Sistem |
 | :--- | :--- |
-| Apakah angka di **Quotation / SO** langsung masuk Jurnal GL? | **Tidak.** Quotation & SO adalah komitmen komersial. Jurnal GL baru terbentuk saat **Approve Sales Invoice**. |
+| Apakah angka di **Quotation / SO** langsung masuk Jurnal GL? | **Tidak.** Jurnal GL baru terbentuk saat **Approve Sales Invoice**. |
 | Apakah **DO DRY** perlu dibuatkan Timesheet? | **Tidak.** Sistem memblokir DO DRY di modul Timesheet — penagihan langsung di **Sales Invoices**. |
-| Apakah **Dur (Duration)** di Quotation/SO membuat tagihan DRY bulanan jadi dobel? | **Tidak.** `Dur` hanya menghitung estimasi total nilai kontrak pada Quotation/SO. Invoice DRY murni menghitung dari `Unit Rate`, `UoM`, dan tanggal `Period Start–End` yang dipilih. |
-| Jika saya menghapus **Draft Invoice**, apakah periodenya terkunci? | **Tidak.** Draft Invoice tidak pernah membuat jurnal GL, dan menghapusnya otomatis membuka kembali periode DRY / Timesheet terkait. |
-| Kenapa **PPh 23 (2%)** tidak mengurangi Grand Total Invoice? | Karena sesuai ketentuan perpajakan Indonesia, Piutang (`1102`) dan Faktur Pajak mengikuti `DPP + PPN 11%`. PPh 23 baru dicatat ke akun **`1105`** saat pelunasan & penerimaan Bukti Potong dari customer. |
+| Apakah **Dur (Duration)** di Quotation/SO membuat tagihan DRY bulanan jadi dobel? | **Tidak.** `Dur` hanya untuk estimasi total kontrak di QT/SO. Invoice DRY menghitung murni dari `Unit Rate`, `UoM`, & rentang tanggal tagih. |
+| Jika saya menghapus **Draft Invoice**, apakah periodenya terkunci? | **Tidak.** Draft Invoice tidak membuat jurnal GL, dan menghapusnya otomatis membuka kembali periode DRY / Timesheet terkait. |
+| Kenapa **PPh 23 (2%)** tidak mengurangi Grand Total Invoice? | Karena sesuai ketentuan perpajakan Indonesia, Piutang (`1102`) mengikuti `DPP + PPN 11%`. PPh 23 dicatat ke **`1105`** saat pelunasan & penerimaan Bukti Potong. |
