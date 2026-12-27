@@ -14,3 +14,4 @@ export * from './revenue-report.types';
 export * from './import.types';
 export * from './auth.types';
 export * from './approval.types';
+export * from './company.types';

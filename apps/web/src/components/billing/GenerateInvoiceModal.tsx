@@ -978,7 +978,7 @@ export function GenerateInvoiceModal({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Pembayaran ditransfer ke rekening BCA PT ApexFleet..."
+              placeholder="Catatan tambahan pembayaran atau referensi faktur..."
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
             />
           </div>

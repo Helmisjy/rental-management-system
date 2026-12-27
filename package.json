@@ -11,7 +11,9 @@
     "db:generate": "pnpm --filter @apexfleet/api db:generate",
     "db:push": "pnpm --filter @apexfleet/api db:push",
     "db:migrate": "pnpm --filter @apexfleet/api db:migrate",
-    "db:seed": "pnpm --filter @apexfleet/api db:seed"
+    "db:seed": "pnpm --filter @apexfleet/api db:seed",
+    "db:fresh": "pnpm --filter @apexfleet/api db:fresh",
+    "db:fresh:seed": "pnpm --filter @apexfleet/api db:fresh:seed"
   },
   "devDependencies": {
     "turbo": "^2.4.4",

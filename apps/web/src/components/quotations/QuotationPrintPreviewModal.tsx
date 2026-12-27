@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_QUOTATION_RESPONSIBILITIES,
+  resolveConditionTemplate,
   type QuotationDto,
   type QuotationItemDto,
   type QuotationResponsibilityDto,
@@ -9,10 +10,8 @@ import {
 import { Boxes, Check, Printer, X } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  DEFAULT_COMPANY_PROFILE,
-  type CompanyProfileConfig,
-} from '@/lib/constants/company-profile';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
+import { type CompanyProfileConfig } from '@/lib/constants/company-profile';
 import { formatDisplayDate, formatIdr } from '@/lib/constants/formatters';
 
 interface QuotationPrintPreviewModalProps {
@@ -40,9 +39,14 @@ function isOperatorItem(item: QuotationItemDto): boolean {
 
 export function QuotationPrintPreviewModal({
   quotation,
-  companyProfile = DEFAULT_COMPANY_PROFILE,
+  companyProfile: companyProfileProp,
   onClose,
 }: QuotationPrintPreviewModalProps) {
+  const {
+    companyProfile: liveCompanyProfile,
+    settings: companySettings,
+  } = useCompanySettings();
+  const companyProfile = companyProfileProp ?? liveCompanyProfile;
   useEffect(() => {
     if (!quotation || typeof document === 'undefined') return;
     document.body.classList.add('printing-document');
@@ -170,10 +174,14 @@ export function QuotationPrintPreviewModal({
 
   const responsibilityPairs = useMemo(() => {
     if (!quotation) return [];
+    const fallbackResp =
+      companySettings.responsibilityTemplates.length > 0
+        ? companySettings.responsibilityTemplates
+        : DEFAULT_QUOTATION_RESPONSIBILITIES;
     const list: QuotationResponsibilityDto[] =
       quotation.responsibilities && quotation.responsibilities.length > 0
         ? quotation.responsibilities
-        : DEFAULT_QUOTATION_RESPONSIBILITIES;
+        : fallbackResp;
 
     const half = Math.ceil(list.length / 2);
     const left = list.slice(0, half);
@@ -182,14 +190,23 @@ export function QuotationPrintPreviewModal({
       left: lItem,
       right: right[idx] ?? null,
     }));
-  }, [quotation]);
+  }, [quotation, companySettings.responsibilityTemplates]);
 
   if (!quotation || typeof document === 'undefined') return null;
 
   const isDraft =
     quotation.status !== 'APPROVED' && quotation.status !== 'CONVERTED_TO_SO';
   const isWet = quotation.rentalScheme === 'WET';
-  const companyShortLabel = 'ApexFleet';
+  const companyShortLabel =
+    companyProfile.shortName || companyProfile.legalName;
+  const resolvedConditionText = quotation.notes?.trim()
+    ? resolveConditionTemplate(quotation.notes, companyShortLabel)
+    : companySettings.conditionTemplate?.trim()
+      ? resolveConditionTemplate(
+          companySettings.conditionTemplate,
+          companyShortLabel,
+        )
+      : '';
 
   function handlePrint() {
     if (!quotation) return;
@@ -269,9 +286,19 @@ export function QuotationPrintPreviewModal({
             {/* Formal Letterhead */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                  <Boxes className="w-6 h-6" />
-                </div>
+                {companyProfile.logoUrl ? (
+                  <div className="w-12 h-12 rounded-xl border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                      src={companyProfile.logoUrl}
+                      alt={companyProfile.legalName}
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <Boxes className="w-6 h-6" />
+                  </div>
+                )}
                 <div className="space-y-0.5">
                   <p className="text-base sm:text-lg font-black tracking-tight leading-tight">
                     {companyProfile.legalName}
@@ -1004,14 +1031,16 @@ export function QuotationPrintPreviewModal({
               </p>
             </div>
 
-            {/* Section V: Condition (Pure User Input from Quotation Condition Tab) */}
+            {/* Section V: Condition (Quotation Snapshot with Company Template Fallback) */}
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
                 V. Condition
               </h4>
               <div className="p-4 rounded-xl bg-slate-50/70 border border-slate-200 text-[11px] text-slate-800 leading-relaxed">
-                {quotation.notes?.trim() ? (
-                  <div className="whitespace-pre-line">{quotation.notes}</div>
+                {resolvedConditionText ? (
+                  <div className="whitespace-pre-line">
+                    {resolvedConditionText}
+                  </div>
                 ) : (
                   <p className="italic text-slate-400">
                     Tidak ada syarat &amp; ketentuan tambahan yang dicantumkan
@@ -1019,6 +1048,23 @@ export function QuotationPrintPreviewModal({
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Formal Document Footer */}
+            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[9.5px] text-slate-500">
+              <span className="font-semibold text-slate-700">
+                {companyProfile.legalName}
+                {companyProfile.npwp ? ` · NPWP: ${companyProfile.npwp}` : ''}
+              </span>
+              <span>
+                {[
+                  companyProfile.phone,
+                  companyProfile.email,
+                  companyProfile.website,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
             </div>
           </div>
         </div>

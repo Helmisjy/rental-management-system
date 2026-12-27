@@ -35,6 +35,7 @@ export const ERP_ROUTES = {
   adminUsers: '/admin/users',
   adminRoles: '/admin/roles',
   adminApprovals: '/admin/approvals',
+  adminCompany: '/admin/company',
 } as const;
 
 const ORDERED_FALLBACK_ROUTES: Array<{

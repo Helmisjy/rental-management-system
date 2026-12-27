@@ -4,6 +4,7 @@ import type { RbacModule } from '@apexfleet/shared-types';
 import {
   BookOpen,
   Boxes,
+  Building2,
   CalendarRange,
   ClipboardCheck,
   Clock,
@@ -25,6 +26,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
 import type { TranslationKey } from '@/lib/i18n/translations';
 import { ERP_ROUTES } from '@/lib/routing/routes';
@@ -173,10 +175,17 @@ const NAV_GROUPS: NavGroupDef[] = [
     items: [
       {
         href: ERP_ROUTES.adminUsers,
-        matchPrefixes: ['/admin'],
+        matchPrefixes: ['/admin/users', '/admin/roles', '/admin/approvals'],
         labelKey: 'nav.usersAccess',
         icon: ShieldCheck,
         requiredModules: ['users', 'roles'],
+      },
+      {
+        href: ERP_ROUTES.adminCompany,
+        matchPrefixes: ['/admin/company'],
+        labelKey: 'nav.companySettings',
+        icon: Building2,
+        requiredModules: ['roles'],
       },
     ],
   },
@@ -194,6 +203,7 @@ export const EnterpriseSidebar = memo(function EnterpriseSidebar({
   onCloseMobile,
 }: EnterpriseSidebarProps) {
   const { can } = useAuth();
+  const { settings, logoUrl } = useCompanySettings();
   const { t } = useI18n();
   const pathname = usePathname() ?? '';
   const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
@@ -255,19 +265,30 @@ export const EnterpriseSidebar = memo(function EnterpriseSidebar({
             onClick={onCloseMobile}
             className="flex items-center gap-2.5 min-w-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Boxes className="w-5 h-5" />
-            </div>
+            {logoUrl ? (
+              <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-1 shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoUrl}
+                  alt={settings.shortName || settings.companyName}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Boxes className="w-5 h-5" />
+              </div>
+            )}
             <div
               className={`min-w-0 overflow-hidden transition-all duration-200 ${
                 collapsed ? 'lg:hidden' : 'block'
               }`}
             >
               <p className="text-sm font-extrabold tracking-tight text-slate-900 truncate">
-                ApexFleet RMS
+                {settings.shortName || settings.companyName}
               </p>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Enterprise v1.0
+              <p className="text-[10px] font-semibold text-slate-400 truncate">
+                {settings.tagline || 'Enterprise RMS'}
               </p>
             </div>
           </Link>

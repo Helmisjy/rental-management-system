@@ -4,6 +4,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { ApprovalModule } from './modules/approval/approval.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { DashboardModule } from './modules/bi-analytics/dashboard.module';
+import { CompanySettingsModule } from './modules/company/company-settings.module';
 import { InvoiceModule } from './modules/billing/invoice/invoice.module';
 import { QuotationModule } from './modules/commercial/quotation/quotation.module';
 import { SalesOrderModule } from './modules/commercial/sales-order/sales-order.module';
@@ -41,6 +42,7 @@ import { PrismaModule } from './prisma/prisma.module';
     InvoiceModule,
     ApprovalModule,
     DashboardModule,
+    CompanySettingsModule,
   ],
 })
 export class AppModule {}

@@ -11,10 +11,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  DEFAULT_COMPANY_PROFILE,
-  type CompanyProfileConfig,
-} from '@/lib/constants/company-profile';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
+import { type CompanyProfileConfig } from '@/lib/constants/company-profile';
 import {
   formatDisplayDate,
   formatIdr,
@@ -29,9 +27,11 @@ interface InvoicePrintPreviewModalProps {
 
 export function InvoicePrintPreviewModal({
   invoice,
-  companyProfile = DEFAULT_COMPANY_PROFILE,
+  companyProfile: companyProfileProp,
   onClose,
 }: InvoicePrintPreviewModalProps) {
+  const { companyProfile: liveCompanyProfile } = useCompanySettings();
+  const companyProfile = companyProfileProp ?? liveCompanyProfile;
   const [selectedBankId, setSelectedBankId] = useState(
     companyProfile.bankAccounts[0]?.id ?? '',
   );
@@ -222,9 +222,19 @@ export function InvoicePrintPreviewModal({
             {/* 1. Formal Company Letterhead */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-slate-900">
               <div className="flex items-start gap-3">
-                <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                  <Boxes className="w-6 h-6" />
-                </div>
+                {companyProfile.logoUrl ? (
+                  <div className="w-12 h-12 rounded-xl border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                      src={companyProfile.logoUrl}
+                      alt={companyProfile.legalName}
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <Boxes className="w-6 h-6" />
+                  </div>
+                )}
                 <div className="space-y-0.5">
                   <p className="text-base sm:text-lg font-black tracking-tight text-slate-900 leading-tight">
                     {companyProfile.legalName}
@@ -579,7 +589,9 @@ export function InvoicePrintPreviewModal({
                   invoice.
                 </p>
                 <p>
-                  3. Dokumen ini diterbitkan secara resmi melalui ApexFleet RMS.
+                  3. Dokumen ini diterbitkan secara resmi oleh{' '}
+                  {companyProfile.shortName || companyProfile.legalName}
+                  {companyProfile.website ? ` (${companyProfile.website})` : ''}.
                 </p>
               </div>
 

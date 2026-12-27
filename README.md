@@ -54,3 +54,4 @@ Seluruh dokumentasi sistem, PRD, arsitektur, desain database, panduan accounting
 | **06** | [**`docs/06-DEVELOPER-MAINTENANCE-GUIDE.md`**](./docs/06-DEVELOPER-MAINTENANCE-GUIDE.md) | Panduan onboarding, maintenance, menambah modul/DDL PgBouncer, & Deployment Single-VM/LAN |
 | **07** | [**`docs/07-CLI-DEBUGGING-AND-OPTIMIZATION.md`**](./docs/07-CLI-DEBUGGING-AND-OPTIMIZATION.md) | Cheat-sheet CLI (PowerShell & Linux), Playbook Tracing Bug, & Optimasi Performa |
 | **08** | [**`docs/08-COMPLETED-TASKS-AND-CHANGELOG.md`**](./docs/08-COMPLETED-TASKS-AND-CHANGELOG.md) | Daftar lengkap seluruh task/sprint yang telah selesai & roadmap modul mendatang |
+| **09** | [**`docs/deployment.md`**](./docs/deployment.md) | Panduan step-by-step deployment VPS (1 VM · 2 Core · 4 GB RAM) dari GitHub hingga SSL + Backup |

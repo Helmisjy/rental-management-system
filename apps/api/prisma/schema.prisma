@@ -1104,3 +1104,32 @@ model SysApprovalRequestStep {
   @@index([status, userId], map: "idx_approval_req_step_user")
   @@map("sys_approval_request_step")
 }
+
+model SysCompanySetting {
+  id                      String   @id @default("default") @db.VarChar(32)
+  companyName             String   @default("PT APEXFLEET HEAVY EQUIPMENT") @map("company_name") @db.VarChar(180)
+  shortName               String   @default("ApexFleet RMS") @map("short_name") @db.VarChar(64)
+  tagline                 String   @default("Heavy Equipment Rental, Crane & Industrial Fleet Solutions") @db.VarChar(255)
+  npwp                    String   @default("01.842.591.7-012.000") @db.VarChar(64)
+  addressLine1            String   @default("Jl. Jend. Sudirman Kav. 52–53, SCBD Lot 18") @map("address_line_1") @db.VarChar(255)
+  addressLine2            String   @default("Kebayoran Baru, Jakarta Selatan 12190, Indonesia") @map("address_line_2") @db.VarChar(255)
+  city                    String   @default("Jakarta") @db.VarChar(80)
+  phone                   String   @default("+62 21 5150 8890") @db.VarChar(64)
+  email                   String   @default("billing@apexfleet.co.id") @db.VarChar(120)
+  website                 String   @default("www.apexfleet.co.id") @db.VarChar(120)
+  defaultSignatoryName    String   @default("Alex Morgan") @map("default_signatory_name") @db.VarChar(120)
+  defaultSignatoryTitle   String   @default("Finance Controller") @map("default_signatory_title") @db.VarChar(120)
+  bankAccounts            Json     @default("[]") @map("bank_accounts")
+  responsibilityTemplates Json     @default("[]") @map("responsibility_templates")
+  conditionTemplate       String   @default("") @map("condition_template") @db.Text
+  logoData                Bytes?   @map("logo_data")
+  logoMimeType            String?  @map("logo_mime_type") @db.VarChar(64)
+  logoVersion             Int      @default(0) @map("logo_version")
+  faviconData             Bytes?   @map("favicon_data")
+  faviconMimeType         String?  @map("favicon_mime_type") @db.VarChar(64)
+  faviconVersion          Int      @default(0) @map("favicon_version")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  @@map("sys_company_setting")
+}

@@ -9,6 +9,7 @@ export interface CompanyBankAccount {
 
 export interface CompanyProfileConfig {
   legalName: string;
+  shortName?: string;
   tagline: string;
   addressLine1: string;
   addressLine2: string;
@@ -20,6 +21,7 @@ export interface CompanyProfileConfig {
   defaultSignatoryName: string;
   defaultSignatoryTitle: string;
   bankAccounts: CompanyBankAccount[];
+  logoUrl?: string | null;
 }
 
 /**

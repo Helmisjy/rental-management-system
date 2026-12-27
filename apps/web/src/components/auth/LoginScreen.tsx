@@ -13,10 +13,12 @@ import {
 import { useState, type FormEvent } from 'react';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
 import { useI18n } from '@/lib/i18n/i18n-context';
 
 export function LoginScreen() {
   const { login } = useAuth();
+  const { settings, logoUrl } = useCompanySettings();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,15 +49,26 @@ export function LoginScreen() {
       <div className="w-full max-w-md space-y-5 animate-fade-in-up">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto shadow-md">
-            <Boxes className="w-6 h-6" />
-          </div>
+          {logoUrl ? (
+            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto shadow-md p-2 overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoUrl}
+                alt={settings.shortName || settings.companyName}
+                className="w-full h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto shadow-md">
+              <Boxes className="w-6 h-6" />
+            </div>
+          )}
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-              ApexFleet RMS
+              {settings.shortName || settings.companyName}
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              {t('auth.tagline')}
+              {settings.tagline || t('auth.tagline')}
             </p>
           </div>
         </div>

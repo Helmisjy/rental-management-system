@@ -20,6 +20,7 @@ Dokumen ini menjadi peta utama (*navigation hub*) seluruh spesifikasi produk, ar
 | **06** | [`06-DEVELOPER-MAINTENANCE-GUIDE.md`](./06-DEVELOPER-MAINTENANCE-GUIDE.md) | Setup lokal, aturan coding, panduan menambah modul & DDL Supabase PgBouncer, menambah bahasa, LAN sharing, & Deployment Single-VM (PM2/Postgres) | Developer Baru, Maintainer, DevOps |
 | **07** | [`07-CLI-DEBUGGING-AND-OPTIMIZATION.md`](./07-CLI-DEBUGGING-AND-OPTIMIZATION.md) | Command CLI lengkap (Windows PowerShell 5.1 & Linux), Playbook Tracing Bug (root cause + solusi), & Checklist Optimasi Query/Bundle | Developer, SRE, Support Engineer |
 | **08** | [`08-COMPLETED-TASKS-AND-CHANGELOG.md`](./08-COMPLETED-TASKS-AND-CHANGELOG.md) | Daftar seluruh task & sprint yang telah selesai dan terverifikasi, serta roadmap modul fase berikutnya | Owner, PM, Tech Lead |
+| **09** | [`deployment.md`](./deployment.md) | Panduan step-by-step deployment VPS 1 VM (2 Core · 4 GB RAM): Swap, PostgreSQL 16, PM2, Nginx + SSL, Create Admin, Clean Reset, & Backup | DevOps, SysAdmin, Developer |
 
 ---
 

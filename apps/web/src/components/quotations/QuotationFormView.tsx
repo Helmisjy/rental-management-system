@@ -11,6 +11,7 @@ import {
   DEFAULT_QUOTATION_RESPONSIBILITIES,
   deriveHourlyRateFromContract,
   RENTAL_SCHEMES,
+  resolveConditionTemplate,
   type BillingUom,
   type ChargeRule,
   type ChargeType,
@@ -43,16 +44,18 @@ import {
   CheckCircle2,
   Plus,
   Printer,
+  RotateCcw,
   Save,
   Send,
   SlidersHorizontal,
   Trash2,
   XCircle,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApprovalWorkflowPanel } from '@/components/approvals/ApprovalWorkflowPanel';
 import { UnitAvailabilityPickerModal } from '@/components/booking/UnitAvailabilityPickerModal';
 import { useAuth } from '@/lib/auth/auth-context';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
 import { formatDisplayDate, formatIdr } from '@/lib/constants/formatters';
 import { ReferenceRateSlidePanel } from './ReferenceRateSlidePanel';
 
@@ -201,6 +204,13 @@ export function QuotationFormView({
     ? editingQuotation.salesPicEmail
     : user?.email || '';
 
+  const { settings: companySettings, loading: companySettingsLoading } =
+    useCompanySettings();
+  const companyDisplayShort =
+    companySettings.shortName || companySettings.companyName;
+  const responsibilitiesDirtyRef = useRef(false);
+  const notesDirtyRef = useRef(false);
+
   const initialCustomer =
     customers.find((c) => c.id === editingQuotation?.customerId) ??
     customers[0] ??
@@ -232,7 +242,7 @@ export function QuotationFormView({
   );
   const [paymentTerm, setPaymentTerm] = useState(
     editingQuotation?.paymentTerm ??
-      `${initialCustomer?.paymentTermsDays ?? 30} Days from BAP invoice issuing date`,
+      `${initialCustomer?.paymentTermsDays ?? 30} Days from ${companyDisplayShort} invoice issuing date`,
   );
   const [workingType, setWorkingType] = useState(
     editingQuotation?.workingType ?? 'Lifting Service',
@@ -252,7 +262,34 @@ export function QuotationFormView({
   const [ppnRate, setPpnRate] = useState(
     String(editingQuotation?.ppnRate ?? 11),
   );
-  const [notes, setNotes] = useState(editingQuotation?.notes ?? '');
+  const [notes, setNotes] = useState(() => {
+    if (editingQuotation) return editingQuotation.notes ?? '';
+    return resolveConditionTemplate(
+      companySettings.conditionTemplate,
+      companyDisplayShort,
+    );
+  });
+
+  // Sync Company Condition template once loaded for new quotations
+  // (never overrides user edits or existing quotation snapshots)
+  useEffect(() => {
+    if (editingQuotation || companySettingsLoading || notesDirtyRef.current) {
+      return;
+    }
+    if (companySettings.conditionTemplate.trim()) {
+      setNotes(
+        resolveConditionTemplate(
+          companySettings.conditionTemplate,
+          companyDisplayShort,
+        ),
+      );
+    }
+  }, [
+    editingQuotation,
+    companySettingsLoading,
+    companySettings.conditionTemplate,
+    companyDisplayShort,
+  ]);
 
   // Other Information — Working Hours, Master UoM, Multiplier, Charge Rule & 4 Split Hourly Rates
   const defaultUom =
@@ -344,11 +381,37 @@ export function QuotationFormView({
 
   const [responsibilities, setResponsibilities] = useState<
     QuotationResponsibilityDto[]
-  >(() =>
-    editingQuotation && editingQuotation.responsibilities.length > 0
-      ? editingQuotation.responsibilities
-      : DEFAULT_QUOTATION_RESPONSIBILITIES,
-  );
+  >(() => {
+    if (editingQuotation && editingQuotation.responsibilities.length > 0) {
+      return editingQuotation.responsibilities;
+    }
+    const tpl =
+      companySettings.responsibilityTemplates.length > 0
+        ? companySettings.responsibilityTemplates
+        : DEFAULT_QUOTATION_RESPONSIBILITIES;
+    return tpl.map((r) => ({ ...r }));
+  });
+
+  // Sync Company Responsibility template once loaded for new quotations
+  // (never overrides user edits or existing quotation snapshots)
+  useEffect(() => {
+    if (
+      editingQuotation ||
+      companySettingsLoading ||
+      responsibilitiesDirtyRef.current
+    ) {
+      return;
+    }
+    if (companySettings.responsibilityTemplates.length > 0) {
+      setResponsibilities(
+        companySettings.responsibilityTemplates.map((r) => ({ ...r })),
+      );
+    }
+  }, [
+    editingQuotation,
+    companySettingsLoading,
+    companySettings.responsibilityTemplates,
+  ]);
 
   const [charges, setCharges] = useState<QuotationChargeInput[]>(() =>
     editingQuotation && editingQuotation.charges.length > 0
@@ -1991,25 +2054,45 @@ export function QuotationFormView({
           {/* TAB 3: RESPONSIBILITY MATRIX */}
           {activeTab === 'responsibility' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-slate-500">
-                  Pembagian tanggung jawab operasional antara Owner (ApexFleet)
+                  Pembagian tanggung jawab operasional antara Owner (
+                  {companySettings.shortName || companySettings.companyName})
                   dan Customer selama masa sewa.
                 </p>
                 {!isReadOnly && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setResponsibilities((prev) => [
-                        ...prev,
-                        { item: '', borneBy: 'CUSTOMER', notes: '' },
-                      ])
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Item
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        responsibilitiesDirtyRef.current = true;
+                        const tpl =
+                          companySettings.responsibilityTemplates.length > 0
+                            ? companySettings.responsibilityTemplates
+                            : DEFAULT_QUOTATION_RESPONSIBILITIES;
+                        setResponsibilities(tpl.map((r) => ({ ...r })));
+                      }}
+                      title="Muat ulang default Responsibility dari Company Settings"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Muat Template Company
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        responsibilitiesDirtyRef.current = true;
+                        setResponsibilities((prev) => [
+                          ...prev,
+                          { item: '', borneBy: 'CUSTOMER', notes: '' },
+                        ]);
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Item
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -2036,13 +2119,14 @@ export function QuotationFormView({
                           <input
                             disabled={isReadOnly}
                             value={row.item}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              responsibilitiesDirtyRef.current = true;
                               setResponsibilities((prev) =>
                                 prev.map((r, i) =>
                                   i === idx ? { ...r, item: e.target.value } : r,
                                 ),
-                              )
-                            }
+                              );
+                            }}
                             placeholder="Nama item tanggung jawab"
                             className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 disabled:bg-slate-50 text-xs font-semibold"
                           />
@@ -2055,7 +2139,8 @@ export function QuotationFormView({
                                   key={opt}
                                   type="button"
                                   disabled={isReadOnly}
-                                  onClick={() =>
+                                  onClick={() => {
+                                    responsibilitiesDirtyRef.current = true;
                                     setResponsibilities((prev) =>
                                       prev.map((r, i) =>
                                         i === idx
@@ -2066,8 +2151,8 @@ export function QuotationFormView({
                                             }
                                           : r,
                                       ),
-                                    )
-                                  }
+                                    );
+                                  }}
                                   className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors ${
                                     row.borneBy === opt
                                       ? 'bg-slate-900 text-white shadow-xs'
@@ -2084,15 +2169,16 @@ export function QuotationFormView({
                           <input
                             disabled={isReadOnly}
                             value={row.notes}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              responsibilitiesDirtyRef.current = true;
                               setResponsibilities((prev) =>
                                 prev.map((r, i) =>
                                   i === idx
                                     ? { ...r, notes: e.target.value }
                                     : r,
                                 ),
-                              )
-                            }
+                              );
+                            }}
                             placeholder="Catatan tambahan"
                             className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 disabled:bg-slate-50 text-xs"
                           />
@@ -2101,11 +2187,12 @@ export function QuotationFormView({
                           <td className="px-2 py-2.5 text-right">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                responsibilitiesDirtyRef.current = true;
                                 setResponsibilities((prev) =>
                                   prev.filter((_, i) => i !== idx),
-                                )
-                              }
+                                );
+                              }}
                               className="p-1 rounded-lg text-rose-500 hover:bg-rose-50"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -2123,16 +2210,46 @@ export function QuotationFormView({
           {/* TAB 4: CONDITION (TERMS & CONDITIONS) */}
           {activeTab === 'condition' && (
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-700">
-                Syarat & Ketentuan Penawaran (Terms & Conditions)
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700">
+                    Syarat &amp; Ketentuan Penawaran (Terms &amp; Conditions)
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Otomatis terisi dari Company Settings saat membuat Quotation
+                    baru. Anda dapat menyesuaikan khusus untuk penawaran ini.
+                  </p>
+                </div>
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      notesDirtyRef.current = true;
+                      setNotes(
+                        resolveConditionTemplate(
+                          companySettings.conditionTemplate,
+                          companyDisplayShort,
+                        ),
+                      );
+                    }}
+                    title="Muat ulang default Condition dari Company Settings"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Muat Template Company
+                  </button>
+                )}
+              </div>
               <textarea
-                rows={7}
+                rows={12}
                 disabled={isReadOnly}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  notesDirtyRef.current = true;
+                  setNotes(e.target.value);
+                }}
                 placeholder="1. Harga belum termasuk PPN 11%.\n2. Pajak PPh Pasal 23 (2%) atas sewa alat berat dipotong sesuai ketentuan perpajakan Indonesia.\n3. Minimum charge 200 jam/bulan sesuai Reference Rate."
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 disabled:bg-slate-50 text-sm leading-relaxed focus:outline-none focus:border-slate-500"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 disabled:bg-slate-50 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-slate-500"
               />
             </div>
           )}

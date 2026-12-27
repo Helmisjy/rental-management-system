@@ -5,9 +5,10 @@ import {
   type ComputedTimesheetSummary,
   type TimesheetHeaderDto,
 } from '@apexfleet/shared-types';
-import { Printer, X } from 'lucide-react';
+import { Boxes, Printer, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCompanySettings } from '@/lib/company/company-settings-context';
 import { formatDisplayDate, formatIdr } from '@/lib/constants/formatters';
 
 export interface PrintableTimesheetRow {
@@ -46,6 +47,7 @@ export function TimesheetPrintPreviewModal({
   notes,
   onClose,
 }: TimesheetPrintPreviewModalProps) {
+  const { companyProfile } = useCompanySettings();
   const [showPricing, setShowPricing] = useState(true);
   const [mounted, setMounted] = useState(false);
 
@@ -117,16 +119,45 @@ export function TimesheetPrintPreviewModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center print:block print:overflow-visible print:p-0">
           <div className="w-full max-w-[190mm] bg-white text-slate-900 border border-slate-200 shadow-sm rounded-xl p-6 space-y-4 print:max-w-none print:w-full print:border-0 print:shadow-none print:rounded-none print:p-0">
           {/* Company Letterhead */}
-          <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
-            <div>
-              <p className="text-lg font-extrabold tracking-tight text-slate-900">
-                PT APEXFLEET HEAVY EQUIPMENT RENTAL
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Enterprise Heavy Equipment Fleet & Lifting Operations
-              </p>
+          <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+            <div className="flex items-start gap-3">
+              {companyProfile.logoUrl ? (
+                <div className="w-11 h-11 rounded-xl border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img
+                    src={companyProfile.logoUrl}
+                    alt={companyProfile.legalName}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                  <Boxes className="w-5 h-5" />
+                </div>
+              )}
+              <div className="space-y-0.5">
+                <p className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+                  {companyProfile.legalName}
+                </p>
+                <p className="text-[11px] font-semibold text-slate-600">
+                  {companyProfile.tagline}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  {[companyProfile.addressLine1, companyProfile.addressLine2]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+                <p className="text-[10px] text-slate-500 font-mono">
+                  {[
+                    companyProfile.npwp ? `NPWP: ${companyProfile.npwp}` : '',
+                    companyProfile.phone ? `Tel: ${companyProfile.phone}` : '',
+                    companyProfile.email,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 TIMESHEET SUMMARY
               </p>
@@ -422,7 +453,7 @@ export function TimesheetPrintPreviewModal({
                   {operatorName || timesheet.createdBy}
                 </p>
                 <p className="text-[10px] text-slate-500">
-                  PT ApexFleet Heavy Equipment
+                  {companyProfile.legalName}
                 </p>
               </div>
             </div>
@@ -448,10 +479,26 @@ export function TimesheetPrintPreviewModal({
                   {timesheet.approvedBy || 'Operations Manager'}
                 </p>
                 <p className="text-[10px] text-slate-500">
-                  PT ApexFleet Heavy Equipment
+                  {companyProfile.legalName}
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Document Footer */}
+          <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[9.5px] text-slate-500">
+            <span className="font-semibold text-slate-700">
+              {companyProfile.legalName}
+            </span>
+            <span>
+              {[
+                companyProfile.phone,
+                companyProfile.email,
+                companyProfile.website,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
           </div>
           </div>
         </div>

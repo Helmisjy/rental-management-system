@@ -121,6 +121,7 @@ export const ID_TRANSLATIONS = {
   'nav.accounting': 'Accounting & GL',
   'nav.detailRevenue': 'Laporan Detail Revenue',
   'nav.usersAccess': 'Users & Access Control',
+  'nav.companySettings': 'Pengaturan Perusahaan',
   'nav.fleetCoreOnline': 'Fleet Core Online',
 
   // Dashboard
@@ -357,6 +358,7 @@ export const EN_TRANSLATIONS: Record<TranslationKey, string> = {
   'nav.accounting': 'Accounting & GL',
   'nav.detailRevenue': 'Detail Revenue Report',
   'nav.usersAccess': 'Users & Access Control',
+  'nav.companySettings': 'Company Settings',
   'nav.fleetCoreOnline': 'Fleet Core Online',
 
   // Dashboard
@@ -591,6 +593,7 @@ export const JA_TRANSLATIONS: Record<TranslationKey, string> = {
   'nav.accounting': '会計・総勘定元帳',
   'nav.detailRevenue': '売上明細レポート',
   'nav.usersAccess': 'ユーザー・権限管理',
+  'nav.companySettings': '会社設定 (Company)',
   'nav.fleetCoreOnline': 'Fleet Core 稼働中',
 
   // Dashboard
